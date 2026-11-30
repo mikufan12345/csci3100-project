@@ -400,3 +400,41 @@ Checks that were run:
 - Pushed `1c8be22..5ec6e18` to origin/main; the Actions run for `5ec6e18` (run `45842160088`) finished **success** (checked with `gh run list`).
 
 Left undone: the section-8 README write-up (the team will write it; the spec's checklist is in docs/refined_proposal.md), the Render deployment and its assigned URL, and the demo video.
+
+## 2026-12-01 — Code review implementation plan
+
+Requested work: save the detailed implementation plan for review findings #1–#13 as a Markdown document.
+
+Files changed:
+
+- `docs/code_review_implementation_plan.md` (new): 1147 lines. It records the review baseline, issue order, test-first steps, detailed implementation recommendations, edge cases, acceptance criteria, verification checklist, work-log template, blame summary, and out-of-scope secret/history cleanup.
+
+Why:
+
+- The review itself was report-only. This file turns the reported findings into an executable plan without changing application code.
+- The plan follows the project rules: red tests before green code, one work-log entry per slice, no invented SHAs/URLs, and no push unless explicitly requested.
+- The plan explicitly says to revalidate two findings before implementation: publish concurrency already has some locking, and the escalation callback may already be transaction-safe.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 00:41:19 CST`.
+- `test -e docs/code_review_implementation_plan.md && echo EXISTS || echo NEW`: `NEW`.
+- `git status --short` after the write: `?? docs/code_review_implementation_plan.md`.
+- `wc -l docs/code_review_implementation_plan.md`: `1147 docs/code_review_implementation_plan.md`.
+- `grep -n '^## #' docs/code_review_implementation_plan.md`: section headings were found at lines 85 (#4), 152 (#6), 223 (#12), 282 (#13), 343 (#8), 413 (#10), 457 (#2), 543 (#5), 605 (#3), 687 (#7), 834 (#1), 931 (#11), and 986 (#9).
+
+Commit SHA: none. No commit was created for this documentation slice.
+
+Pushed: no.
+
+Checks skipped:
+
+- `bin/rspec` was not run. This slice changed documentation only.
+- `bundle exec cucumber` was not run. This slice changed documentation only.
+- `bundle exec rake test:all` was not run. This slice changed documentation only.
+
+Left undone:
+
+- Implementation of findings #1–#13. The saved document is the plan only.
+- The two pre-flight revalidations noted in the plan (#1 and #3).
+- The separate personal-data/secret cleanup items, including master-key rotation and any Git history rewrite.
