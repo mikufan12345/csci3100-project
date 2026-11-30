@@ -422,10 +422,14 @@ Commands run and printed results:
 - `git status --short` after the write: `?? docs/code_review_implementation_plan.md`.
 - `wc -l docs/code_review_implementation_plan.md`: `1147 docs/code_review_implementation_plan.md`.
 - `grep -n '^## #' docs/code_review_implementation_plan.md`: section headings were found at lines 85 (#4), 152 (#6), 223 (#12), 282 (#13), 343 (#8), 413 (#10), 457 (#2), 543 (#5), 605 (#3), 687 (#7), 834 (#1), 931 (#11), and 986 (#9).
+- `git add docs/code_review_implementation_plan.md docs/work_log.md && git commit -m "docs: add code review implementation plan"`: `[main 9e8dc6a] docs: add code review implementation plan`, `2 files changed, 1185 insertions(+)`, `create mode 100644 docs/code_review_implementation_plan.md`.
+- `git rev-parse HEAD`: `9e8dc6a98e79cb3b83d60234dd2d7aea9160aec6`.
+- `git push origin main`: `To github.com:mikufan12345/csci3100-project.git`, `2ab5d80..9e8dc6a  main -> main`.
+- `git ls-remote origin refs/heads/main`: `9e8dc6a98e79cb3b83d60234dd2d7aea9160aec6\trefs/heads/main`.
 
-Commit SHA: none. No commit was created for this documentation slice.
+Commit SHA: `9e8dc6a98e79cb3b83d60234dd2d7aea9160aec6` (`9e8dc6a`), message `docs: add code review implementation plan`. The commit contains both the new plan file and the work-log entry as it stood at commit time.
 
-Pushed: no.
+Pushed: yes, to `origin/main`. `git push origin main` updated the remote from `2ab5d80` to `9e8dc6a`; `git ls-remote origin refs/heads/main` matched the local HEAD at that point. This follow-up work-log edit records that push and is committed separately after `9e8dc6a`.
 
 Checks skipped:
 
