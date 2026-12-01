@@ -1,10 +1,9 @@
 ENV["RAILS_ENV"] ||= "test"
-require_relative "../config/environment"
-require "rails/test_help"
-# SimpleCov measures the application code (app/). The summary prints when
-# the test process exits; the project target is >= 80% line coverage.
+# SimpleCov must start before Rails so CI's eager-loaded app/ files are tracked.
 ENV["SIMPLECOV_PROJECT_NAME"] ||= "Minitest"
 require_relative "../lib/simplecov_setup"
+require_relative "../config/environment"
+require "rails/test_help"
 
 module ActiveSupport
   class TestCase

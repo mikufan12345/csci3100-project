@@ -11,9 +11,17 @@ RSpec.describe "shared SimpleCov setup" do
   end
 
   it "is required by RSpec, Cucumber, and Minitest before Rails loads" do
-    expect(Rails.root.join("spec", "rails_helper.rb").read).to include('require_relative "../lib/simplecov_setup"')
+    {
+      Rails.root.join("spec", "rails_helper.rb") => "config/environment",
+      Rails.root.join("test", "test_helper.rb") => "config/environment"
+    }.each do |path, rails_require|
+      content = path.read
+      setup_index = content.index('require_relative "../lib/simplecov_setup"')
+      expect(setup_index).not_to be_nil
+      expect(setup_index).to be < content.index(rails_require)
+    end
+
     expect(Rails.root.join("features", "environment.rb").read).to include('require_relative "../lib/simplecov_setup"')
-    expect(Rails.root.join("test", "test_helper.rb").read).to include('require_relative "../lib/simplecov_setup"')
   end
 
   it "can skip coverage explicitly for dry runs" do

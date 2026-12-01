@@ -1,13 +1,13 @@
 # This file is copied to spec/ when you run 'rails generate rspec:install'
 require 'spec_helper'
 ENV['RAILS_ENV'] ||= 'test'
+# SimpleCov must start before Rails. In CI, Rails eager-loads app/ during
+# boot because ENV["CI"] is set; starting coverage afterwards sees 0 lines.
+ENV["SIMPLECOV_PROJECT_NAME"] ||= "RSpec"
+require_relative "../lib/simplecov_setup"
 require_relative '../config/environment'
 # Prevent database truncation if the environment is production
 abort("The Rails environment is running in production mode!") if Rails.env.production?
-# SimpleCov measures the application code (app/). The summary prints when
-# the RSpec process exits; the project target is >= 80% line coverage.
-ENV["SIMPLECOV_PROJECT_NAME"] ||= "RSpec"
-require_relative "../lib/simplecov_setup"
 # Uncomment the line below in case you have `--require rails_helper` in the `.rspec` file
 # that will avoid rails generators crashing because migrations haven't been run yet
 # return unless Rails.env.test?

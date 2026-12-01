@@ -971,3 +971,39 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
+
+## 2026-12-01 — Fix CI coverage under eager loading
+
+Requested work: fix the third GitHub Actions failure where RSpec and Cucumber passed but the coverage gate reported `coverage result set has no app/ lines`.
+
+Files changed:
+
+- `spec/rails_helper.rb`: start SimpleCov before requiring `config/environment`.
+- `test/test_helper.rb`: same ordering change for Minitest.
+- `spec/lib/simplecov_setup_spec.rb`: regression example asserting the setup require precedes Rails boot.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- Rails' generated `config/environments/test.rb` sets `config.eager_load = ENV["CI"].present?`. In GitHub Actions, `CI` is set, so Rails eager-loads `app/` during `require config/environment`.
+- `spec/rails_helper.rb` previously required Rails before starting SimpleCov. By then, all app files were already loaded and SimpleCov recorded zero lines.
+- Cucumber already started SimpleCov in `features/environment.rb` before Rails, so it was not the source of the empty result.
+
+Commands run and printed results:
+
+- `gh run view 46680345479 --log-failed`: both suites passed (`108 examples, 3 failures` had already been fixed; the failing step was `Coverage gate`) and the gate printed `coverage result set has no app/ lines`.
+- `gh run view 46680345479 --log`: RSpec and Cucumber both printed `Line coverage: 0 / 0 (100.00%)` in CI.
+- `bin/rspec`: `108 examples, 0 failures`, `Line coverage: 485 / 504 (96.23%)`.
+- `CI=true bin/rspec`: `108 examples, 0 failures`, `Line coverage: 493 / 512 (96.28%)`.
+- `CI=true bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, `Line coverage: 421 / 512 (82.22%)`.
+- `bundle exec rake test:all`: `Combined app/ coverage 485 / 504 (96.23%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:38:38 CST`.
+
+Checks skipped:
+
+- GitHub Actions has not yet been rerun after this fix. The commit must be pushed before the new run can be checked.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
