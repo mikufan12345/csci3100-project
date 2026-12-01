@@ -868,3 +868,36 @@ Commit SHA: none at the time this entry was written; this entry is included by t
 Pushed: no.
 
 Left undone: #9 README and #11 Render verification.
+
+## 2026-12-01 — Push the code-review fixes
+
+Requested work: push the completed local implementation and documentation commits to `origin/main`.
+
+Files changed:
+
+- None in this slice before the work-log entry. The push contained the ten implementation commits and the final documentation commit already recorded above; this entry records the push result.
+
+Why:
+
+- The user explicitly asked to push after the #7b decision was folded into the documentation commit.
+- All targeted and full checks had passed before the commit-message rewrites, and the rewrites/amendments changed only commit messages and documentation.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:18:22 CST`.
+- Before the push, `git branch -vv`: `main 8fa6237 [origin/main: ahead 11]`.
+- Before the push, `git rev-parse HEAD`: `8fa623746ee5f67727fb1afee77f3833a817e4ef`.
+- Before the push, `git ls-remote origin refs/heads/main`: `022b061d2d062618550e15e0bc95c4b06dfabfff`.
+- `git push origin main`: `To github.com:mikufan12345/csci3100-project.git`, `022b061..8fa6237  main -> main`.
+- After the push, `git ls-remote origin refs/heads/main`: `8fa623746ee5f67727fb1afee77f3833a817e4ef`.
+- `git status --short`: empty.
+
+Checks skipped:
+
+- No tests were rerun for the push itself.
+- The GitHub Actions result for `8fa6237` was not checked. No Actions URL is recorded here.
+
+Commit SHA: none for the push itself. The pushed HEAD was `8fa623746ee5f67727fb1afee77f3833a817e4ef`; this work-log entry follows in a separate documentation commit.
+Pushed: yes, to `origin/main`; the push updated the remote from `022b061` to `8fa6237`.
+
+Left undone: #9 README and #11 Render verification.
