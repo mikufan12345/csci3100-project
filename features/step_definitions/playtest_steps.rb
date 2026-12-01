@@ -316,6 +316,10 @@ Then("the latest version of {string} is draft number {int}") do |game_title, num
   assert_equal PlaytestDomain::VERSION_STATUS.fetch("draft"), version.status
 end
 
+Then("the latest version of {string} does not exist") do |game_title|
+  assert_nil game_named(game_title).rulebook_versions.order(:version_number).last
+end
+
 Then("version {int} of {string} is {word}") do |number, game_title, status_name|
   version = version_named(game_title, number).reload
   assert_equal PlaytestDomain::VERSION_STATUS.fetch(status_name), version.status

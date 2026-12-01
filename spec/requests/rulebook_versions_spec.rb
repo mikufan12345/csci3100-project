@@ -1,0 +1,117 @@
+# frozen_string_literal
+
+require "rails_helper"
+
+RSpec.describe "draft creation", type: :request do
+  let(:neon) { studio!("Neon Dice Co.") }
+  let(:alice) { member!(neon, User::STUDIO_ADMIN, "alice@example.com") }
+  let(:game) { game!(neon) }
+  let!(:combat) { mod!(game, "Combat") }
+
+  before do
+    sign_in alice
+  end
+
+  it "shows the summary error when a blank draft is rejected" do
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "" },
+        module_ids: [combat.id]
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Summary can&#39;t be blank")
+    expect(response.body).to include("Summary can't be blank")
+  end
+
+  it "shows an error when no modules are selected" do
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A draft with no modules." },
+        module_ids: []
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("select at least one module belonging to this game")
+  end
+
+  it "shows an error when only blank modules are selected" do
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A draft with no modules." },
+        module_ids: ["", ""]
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("select at least one module belonging to this game")
+  end
+
+  it "rejects a foreign module id without creating a draft or inclusion" do
+    other_game = game!(neon, "Quiet Dice")
+    foreign_module = mod!(other_game, "Bidding")
+
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A draft with a foreign module." },
+        module_ids: [combat.id, foreign_module.id]
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("select at least one module belonging to this game")
+    expect(RulebookInclusion.count).to be_zero
+  end
+
+  it "rejects a non-numeric module id without creating a draft" do
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A draft with a bad module id." },
+        module_ids: ["abc"]
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("select at least one module belonging to this game")
+  end
+
+  it "creates one inclusion for duplicate module ids" do
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A valid draft." },
+        module_ids: [combat.id, combat.id.to_s]
+      }
+    end.to change(RulebookVersion, :count).by(1)
+
+    expect(response).to have_http_status(:redirect)
+    expect(RulebookInclusion.count).to eq(1)
+  end
+
+  it "creates inclusions for valid module ids" do
+    magic = mod!(game, "Magic")
+
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A valid draft." },
+        module_ids: [combat.id, magic.id]
+      }
+    end.to change(RulebookVersion, :count).by(1)
+
+    expect(response).to have_http_status(:redirect)
+    expect(RulebookInclusion.count).to eq(2)
+  end
+
+  it "does not archive the public version when a draft save fails" do
+    public_version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+
+    post "/game_projects/#{game.id}/rulebook_versions", params: {
+      rulebook_version: { summary: "" },
+      module_ids: [combat.id]
+    }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(public_version.reload.status).to eq(RulebookVersion::STATUS_PUBLIC)
+  end
+end

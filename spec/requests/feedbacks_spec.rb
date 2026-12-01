@@ -19,6 +19,47 @@ RSpec.describe "feedback list and visibility", type: :request do
   end
   let(:frank_note) { feedback!(session!(frank, current), combat, comments: "Frank keeps the coin.") }
 
+  it "renders readable labels in the filter dropdowns" do
+    game!(dragon, "Lorebreakers")
+    sign_in dave
+    get "/feedbacks"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("<option value=\"unreviewed\"")
+    expect(response.body).to match(/<option value="unreviewed"[^>]*>unreviewed<\/option>/)
+    expect(response.body).to match(/<option value="working_as_intended"[^>]*>working_as_intended<\/option>/)
+    expect(response.body).to match(/<option value="re_evaluation"[^>]*>re_evaluation<\/option>/)
+    expect(response.body).to match(/<option value="medium"[^>]*>medium<\/option>/)
+    expect(response.body).to match(/<option value="escalated"[^>]*>escalated<\/option>/)
+    expect(response.body).to match(/<option value="#{game.id}"[^>]*>#{game.title}<\/option>/)
+    expect(response.body).not_to include("%= name %>")
+    expect(response.body).not_to include("%= game.title %>")
+  end
+
+  it "returns 404 for a foreign game filter" do
+    foreign_game = game!(dragon, "Lorebreakers")
+    sign_in dave
+    get "/feedbacks", params: { game_project_id: foreign_game.id }
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "returns 404 for a missing game filter" do
+    sign_in dave
+    get "/feedbacks", params: { game_project_id: 999_999 }
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "filters by one of the studio's games and rejects a non-numeric id" do
+    other_game = game!(neon, "Quiet Dice")
+    carol_note
+    sign_in dave
+    get "/feedbacks", params: { game_project_id: other_game.id }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("Carol sees the deck.")
+
+    get "/feedbacks", params: { game_project_id: "abc" }
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "defaults the triage list to the studio's unreviewed feedback" do
     carol_note
     carol_bug

@@ -442,3 +442,42 @@ Left undone:
 - Implementation of findings #1–#13. The saved document is the plan only.
 - The two pre-flight revalidations noted in the plan (#1 and #3).
 - The separate personal-data/secret cleanup items, including master-key rotation and any Git history rewrite.
+
+## 2026-12-01 — Fix #4/#6/#12: red tests for Batch A
+
+Requested work: carry out the feasible fixes in `docs/code_review_implementation_plan.md`, starting with Batch A (#4 filter labels, #6 foreign game filters, #12 draft-save errors).
+
+Files changed:
+
+- `spec/requests/feedbacks_spec.rb`: rendered-label assertions and game-filter request examples.
+- `spec/requests/escalations_spec.rb` (new): game-filter request examples.
+- `spec/requests/rulebook_versions_spec.rb` (new): failed-save and module-selection request examples.
+- `features/publish_rulebook.feature`: scenario for a draft with no selected modules.
+- `features/step_definitions/playtest_steps.rb`: step for asserting that no version exists.
+
+Why:
+
+- The project requires red tests and a red commit before implementation.
+- The new examples cover the user-visible behaviour and the direct-POST cases in the plan.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 21:29:39 CST`.
+- Baseline before any edits, `bin/rspec`: `59 examples, 0 failures`; SimpleCov still printed six `SimpleCov.add_filter` deprecation warnings and excluded an older Cucumber result from the merged report.
+- Baseline before any edits, `bundle exec cucumber`: `69 scenarios (69 passed)`, `1146 steps (1146 passed)`, 0m37.012s.
+- `bin/rspec spec/requests/feedbacks_spec.rb spec/requests/escalations_spec.rb spec/requests/rulebook_versions_spec.rb`: `21 examples, 13 failures`. The failures are the four feedback-label/filter examples, three escalation-filter examples, six draft-creation examples, and the public-version-unchanged example.
+- `bundle exec cucumber features/publish_rulebook.feature:22`: `1 scenario (1 failed)`, `13 steps (1 failed, 2 skipped, 10 passed)`; the response was 200 where 422 was expected.
+- `git status --short`: the five test files above were modified or new.
+
+Checks skipped:
+
+- Full `bin/rspec`, full `bundle exec cucumber`, and `bundle exec rake test:all` were not run after the red edits. They were run before the edits as the green baseline.
+
+Commit SHA: none yet (red commit follows).
+Pushed: no.
+
+Left undone:
+
+- Production implementation of #4, #6, and #12.
+- The remaining feasible fixes (#13, #8, #10, #2, #5, #3, #1, #7a).
+- Deferred by agreement: #7b database triggers, #9 README, and #11 Render verification.

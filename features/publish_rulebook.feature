@@ -19,6 +19,12 @@ Feature: Publish a rulebook
     Then the latest version of "Gloomhaven Remix" is draft number 1
     And the game "Gloomhaven Remix" has 0 public versions
 
+  Scenario: A draft with no selected modules shows an error
+    When "alice@example.com" saves a draft of "Gloomhaven Remix" with summary "No modules chosen." including ""
+    Then the response is a 422
+    And she sees "select at least one module belonging to this game"
+    And the latest version of "Gloomhaven Remix" does not exist
+
   Scenario: Saving a draft does not archive the current public version
     Given the game "Gloomhaven Remix" has a public version 1 with summary "The first public rules." including "Combat"
     When "alice@example.com" saves a draft of "Gloomhaven Remix" with summary "A second draft." including "Combat, Magic"
