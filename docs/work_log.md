@@ -523,3 +523,34 @@ Checks skipped:
 Pushed: no.
 
 Left undone: the remaining feasible fixes (#13, #8, #10, #2, #5, #3, #1, #7a), and the deferred #7b triggers, #9 README, and #11 Render verification.
+
+## 2026-12-01 — Fix #8/#10/#13: red tests for coverage and SimpleCov cleanup
+
+Requested work: start Batch B from the code review plan: remove deprecated SimpleCov filtering, extract a real coverage gate, and enforce it in CI.
+
+Files changed:
+
+- `spec/lib/coverage_gate_spec.rb` (new): threshold, missing-suite, empty-result, and union examples for the planned gate.
+- `spec/lib/simplecov_setup_spec.rb` (new): checks for the shared setup file and `SimpleCov.skip`.
+- `spec/workflow_ci_spec.rb` (new): checks that CI runs both suites plus the coverage gate without `continue-on-error`.
+
+Why:
+
+- These are configuration/tooling changes rather than user-facing behaviour. File-level assertions give a reproducible red state for the planned implementation.
+- The gate examples use synthetic temporary result sets and do not depend on the current coverage file.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 21:33:02 CST`.
+- `bin/rspec spec/lib/coverage_gate_spec.rb spec/workflow_ci_spec.rb spec/lib/simplecov_setup_spec.rb` first stopped while loading: `LoadError: cannot load such file -- coverage_gate`; after switching to `require_relative`, the gate file is still absent.
+- `bin/rspec spec/workflow_ci_spec.rb spec/lib/simplecov_setup_spec.rb`: `4 examples, 4 failures`; CI lacks the coverage step and the SimpleCov setup file/require calls do not exist.
+- `git status --short`: the three new spec files were untracked.
+
+Checks skipped:
+
+- Full suites were not run after the red edits. The previous green full-suite results are recorded under the Batch A green entry.
+
+Commit SHA: none yet (red commit follows).
+Pushed: no.
+
+Left undone: implementation of #8, #10, and #13. A Cucumber scenario is not applicable to these tooling changes.
