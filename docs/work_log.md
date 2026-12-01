@@ -625,3 +625,36 @@ Commit SHA: none yet (red commit follows).
 Pushed: no.
 
 Left undone: production implementation for strict publish parsing. #3 needs no callback change based on the revalidation; #5 is already covered and implemented by the Batch A draft-creation work.
+
+## 2026-12-01 — Fix #2/#3: green publish input validation and escalation revalidation
+
+Requested work: implement strict parsing for publish deprecation/replacement ids and close the escalation-hardening slice based on the pre-flight evidence.
+
+Red commit: `3daabb9` — `test: red publish input validation and escalation safety checks`.
+Green commit: follows this entry; it was not pushed at the time of writing.
+
+Files changed:
+
+- `app/services/publish_rulebook_version.rb`: strict `Integer(..., exception: false)` parsing, positive-id checks, de-duplication, and validation that every deprecation and replacement module belongs to the game. Normalized ids are used by both BR2 and the replacement writes.
+
+Why:
+
+- `map(&:to_i)` silently turned `"abc"` and `nil` into `0` and allowed nonexistent or foreign ids to pass. Invalid input now returns false with an error and leaves the draft, public version, modules, and feedback untouched.
+- The escalation callback was deliberately left as `after_create` inside the feedback transaction. The rollback example showed escalation state was already atomic, and the two-thread threshold race already produced exactly one escalation because of the unique index. Moving to `after_commit` would not improve atomicity.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/publish_input_validation_spec.rb spec/services/publish_rulebook_version_spec.rb spec/services/escalate_feedback_spec.rb spec/services/escalation_safety_spec.rb`: `27 examples, 0 failures`.
+- `bin/rspec`: `96 examples, 0 failures`.
+- `bundle exec cucumber features/publish_rulebook.feature features/reevaluate_on_publish.feature features/priority_escalation.feature`: `24 scenarios (24 passed)`, `426 steps (426 passed)`, 0m13.004s.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m36.929s.
+- `bundle exec rake test:all`: printed `Combined app/ coverage 433 / 448 (96.65%)` and exited 0.
+- `git status --short`/`git diff --stat` before the commit showed only `app/services/publish_rulebook_version.rb` modified.
+
+Checks skipped:
+
+- None for the service change. #5 was covered by the Batch A draft-creation tests and implementation, so no further draft work was done in this slice.
+
+Pushed: no.
+
+Left undone: Batch D (#7a model validations), Batch E (#1 publish concurrency), and the deferred #7b triggers, #9 README, and #11 Render verification.

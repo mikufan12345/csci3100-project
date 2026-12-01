@@ -12,8 +12,8 @@
 class PublishRulebookVersion
   def initialize(version:, deprecate_module_ids:, replacements:)
     @version = version
-    @deprecate_module_ids = Array(deprecate_module_ids).map(&:to_i)
-    @replacements = replacements || {}
+    @deprecate_module_ids = parse_ids(Array(deprecate_module_ids))
+    @replacements = normalize_replacements(replacements || {})
   end
 
   def call
@@ -23,8 +23,16 @@ class PublishRulebookVersion
       @version.errors.add(:base, "only a draft version can be published")
       return false
     end
+    if @deprecate_module_ids.nil? || @replacements.nil?
+      @version.errors.add(:base, "module ids must be positive integers")
+      return false
+    end
     unless valid_replacements?
       @version.errors.add(:base, "a replacement must name another module of this game")
+      return false
+    end
+    unless valid_deprecations?
+      @version.errors.add(:base, "a deprecated module must belong to this game")
       return false
     end
 
@@ -32,8 +40,7 @@ class PublishRulebookVersion
       game = @version.game_project
       game.rulebook_versions.lock.load
 
-      affected_module_ids = @deprecate_module_ids +
-                            @replacements.keys.map { |key| key.to_i }
+      affected_module_ids = @deprecate_module_ids + @replacements.keys
 
       deprecate_modules(game, affected_module_ids)
       stamp_re_evaluation(game, affected_module_ids)
@@ -55,13 +62,42 @@ class PublishRulebookVersion
   # same game. Anything else (foreign id, missing id, self) refuses the
   # whole publish: `update_all` would otherwise write any integer past the
   # model's validations.
+  def parse_ids(values)
+    ids = values.map { |value| parse_id(value) }
+    return if ids.any?(&:nil?)
+
+    ids.uniq
+  end
+
+  def parse_id(value)
+    id = Integer(value.to_s, 10, exception: false)
+    id if id && id.positive?
+  end
+
+  def normalize_replacements(raw)
+    raw.to_h do |old_id, new_id|
+      old = parse_id(old_id)
+      new = parse_id(new_id)
+      return nil if old.nil? || new.nil?
+
+      [old, new]
+    end
+  rescue NoMethodError, TypeError
+    nil
+  end
+
   def valid_replacements?
     game = @version.game_project
     @replacements.all? do |old_id, new_id|
-      old = game.rule_modules.find_by(id: old_id.to_i)
-      new = game.rule_modules.find_by(id: new_id.to_i)
+      old = game.rule_modules.find_by(id: old_id)
+      new = game.rule_modules.find_by(id: new_id)
       !old.nil? && !new.nil? && old.id != new.id
     end
+  end
+
+  def valid_deprecations?
+    game = @version.game_project
+    game.rule_modules.where(id: @deprecate_module_ids).count == @deprecate_module_ids.size
   end
 
   def deprecate_modules(game, module_ids)
@@ -72,8 +108,8 @@ class PublishRulebookVersion
                     .update_all(deprecated: true)
 
     @replacements.each do |old_id, new_id|
-      game.rule_modules.where(id: old_id.to_i)
-                      .update_all(replaced_by_id: new_id.to_i)
+      game.rule_modules.where(id: old_id)
+                      .update_all(replaced_by_id: new_id)
     end
   end
 
