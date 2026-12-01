@@ -1067,3 +1067,42 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: retry the Render deploy and verify `/up`; #9 README and #11 Render/Puma worker verification remain.
+
+## 2026-12-01 — Remove unused credentials from Render boot path
+
+Requested work: fix the Render deployment failure where the release command aborted with `ActiveSupport::MessageEncryptor::InvalidMessage` while running `bin/rails db:prepare`.
+
+Files changed:
+
+- Deleted `config/credentials.yml.enc` from Git and the working tree. It was unused scaffold data; no application or config file reads `Rails.application.credentials`.
+- `render.yaml`: removed the `RAILS_MASTER_KEY` instruction, documented that `SECRET_KEY_BASE` is set in the Render dashboard, and changed the release command to `bundle exec rails db:prepare`.
+- `bin/rails` and `bin/rake`: replaced Bundler-generated stubs with Rails-generated stubs to stop the deployment warning.
+- `spec/deployment_config_spec.rb` (new): regression examples for removed credentials, Render release config, and Rails-generated binstub.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The Docker build succeeded; the release phase failed while Rails tried to decrypt the unused encrypted credentials file with the wrong key.
+- The project does not use encrypted credentials anywhere. Removing the file is simpler and safer than trying to recover or rotate an old key.
+- Production can use `SECRET_KEY_BASE`, which must be set as a Render environment variable.
+- `bundle exec rails` avoids the old Bundler-generated `bin/rails` warning and invocation path.
+
+Commands run and printed results:
+
+- `rg -n "Rails.application.credentials|credentials\\." app config lib db spec features`: no application usage; only comments in `config/database.yml` and `config/storage.yml`.
+- `bin/rails credentials:show` locally: `Missing 'config/master.key' to decrypt credentials.`
+- `bin/rspec spec/deployment_config_spec.rb`: `3 examples, 0 failures`.
+- `bin/rspec`: `113 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m37.098s.
+- `bundle exec rake test:all`: `Combined app/ coverage 485 / 504 (96.23%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:52:47 CST`.
+
+Checks skipped:
+
+- The actual Render deploy has not yet been rerun after pushing this change.
+- CI has not yet been checked for this commit; local suites are green.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.

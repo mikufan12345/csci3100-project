@@ -6,10 +6,10 @@ services:
     buildCommand: bundle install
     startCommand: bundle exec puma -C config/puma.rb
     # Runs in the release phase before the new container starts. DATABASE_URL
-    # comes from the managed Postgres service below; RAILS_MASTER_KEY is set
-    # as an environment variable on the service (config/master.key is not in
-    # Git). The health check hits /up, which does not require sign-in.
-    releaseCommand: bin/rails db:prepare
+    # comes from the managed Postgres service below. SECRET_KEY_BASE is set in
+    # the Render dashboard. The app has no encrypted credentials. The health
+    # check hits /up, which does not require sign-in.
+    releaseCommand: bundle exec rails db:prepare
     healthCheckPath: /up
   - type: pserv
     name: csci3100-postgres
