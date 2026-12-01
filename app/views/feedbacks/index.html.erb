@@ -8,25 +8,25 @@
       <select name="status">
         <option value="all" <%= "selected" if params[:status] == "all" %>>all statuses</option>
         <% Feedback::STATUSES.each do |name, _| %>
-          <option value="<%= name %>" <%= "selected" if (params[:status].presence || "unreviewed") == name %>>%= name %></option>
+          <option value="<%= name %>" <%= "selected" if (params[:status].presence || "unreviewed") == name %>><%= name %></option>
         <% end %>
       </select>
       <select name="severity">
         <option value="">any severity</option>
         <% Feedback::SEVERITIES.each do |name, _| %>
-          <option value="<%= name %>" <%= "selected" if params[:severity] == name %>>%= name %></option>
+          <option value="<%= name %>" <%= "selected" if params[:severity] == name %>><%= name %></option>
         <% end %>
       </select>
       <select name="priority">
         <option value="">any priority</option>
         <% Feedback::PRIORITIES.each do |name, _| %>
-          <option value="<%= name %>" <%= "selected" if params[:priority] == name %>>%= name %></option>
+          <option value="<%= name %>" <%= "selected" if params[:priority] == name %>><%= name %></option>
         <% end %>
       </select>
       <select name="game_project_id">
         <option value="">all games</option>
         <% @studio.game_projects.order(:title).each do |game| %>
-          <option value="<%= game.id %>" <%= "selected" if params[:game_project_id] == game.id.to_s %>>%= game.title %></option>
+          <option value="<%= game.id %>" <%= "selected" if params[:game_project_id] == game.id.to_s %>><%= game.title %></option>
         <% end %>
       </select>
       <%= submit_tag "Filter" %>

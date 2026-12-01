@@ -3,6 +3,13 @@
 <% if current_user&.role == User::STUDIO_ADMIN %>
   <h2>Draft</h2>
   <%= form_with url: game_project_rulebook_versions_path(@game_project), scope: :rulebook_version, data: { turbo: false } do |f| %>
+    <% if @draft && @draft.errors.any? %>
+      <ul>
+        <% @draft.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    <% end %>
     <p>
       <%= f.label :summary, "Summary" %><br />
       <%= f.text_area :summary %>

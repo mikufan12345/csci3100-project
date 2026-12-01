@@ -22,7 +22,6 @@ RSpec.describe "draft creation", type: :request do
 
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.body).to include("Summary can&#39;t be blank")
-    expect(response.body).to include("Summary can't be blank")
   end
 
   it "shows an error when no modules are selected" do

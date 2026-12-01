@@ -20,6 +20,7 @@ RSpec.describe "feedback list and visibility", type: :request do
   let(:frank_note) { feedback!(session!(frank, current), combat, comments: "Frank keeps the coin.") }
 
   it "renders readable labels in the filter dropdowns" do
+    game
     game!(dragon, "Lorebreakers")
     sign_in dave
     get "/feedbacks"

@@ -11,7 +11,10 @@ class EscalationsController < ApplicationController
                    .merge(@studio.game_projects)
                    .includes(:rule_module)
     if params[:game_project_id].present?
-      @escalations = @escalations.where(game_projects: { id: params[:game_project_id] })
+      game = find_in_studio(GameProject, params[:game_project_id])
+      return if game.nil?
+
+      @escalations = @escalations.where(rule_modules: { game_project_id: game.id })
     end
     @escalations = @escalations.order(:id)
   end

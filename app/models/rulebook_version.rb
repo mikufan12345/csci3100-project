@@ -12,7 +12,7 @@ class RulebookVersion < ApplicationRecord
   has_many :rule_modules, through: :rulebook_inclusions
   has_many :playtest_sessions, dependent: :destroy
 
-  validates :summary, presence: true, if: -> { status == 1 }
+  validates :summary, presence: true
   validate :one_public_version, if: -> { status == 1 }
   validate :freeze_summary_after_draft, on: :update
 

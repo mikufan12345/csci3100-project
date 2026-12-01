@@ -16,19 +16,23 @@ class RulebookVersionsController < ApplicationController
       summary: params.dig(:rulebook_version, :summary).to_s,
       version_number: (game.rulebook_versions.maximum(:version_number) || 0) + 1
     )
+    modules = draft_modules(game)
+
+    if modules.nil? || !version.valid?
+      version.errors.add(:base, "select at least one module belonging to this game") if modules.nil?
+      return render_draft_error(game, version)
+    end
 
     RulebookVersion.transaction do
       version.save!
-      game.rule_modules.where(id: Array(params[:module_ids])).find_each do |rule_module|
+      modules.each do |rule_module|
         version.rulebook_inclusions.create!(rule_module: rule_module)
       end
     end
 
     redirect_to game_project_path(game)
   rescue ActiveRecord::RecordInvalid
-    @game_project = game
-    @public_version = game.rulebook_versions.find_by(status: 1)
-    render "game_projects/show", status: :unprocessable_entity
+    render_draft_error(game, version)
   end
 
   def update
@@ -63,6 +67,26 @@ class RulebookVersionsController < ApplicationController
   end
 
   private
+
+  def draft_modules(game)
+    raw_ids = Array(params[:module_ids]).map { |id| Integer(id.to_s, 10, exception: false) }
+    return if raw_ids.any?(&:nil?)
+
+    ids = raw_ids.uniq
+    return if ids.empty? || ids.any? { |id| id <= 0 }
+
+    modules = game.rule_modules.where(id: ids).to_a
+    return if modules.size != ids.size
+
+    modules
+  end
+
+  def render_draft_error(game, version)
+    @game_project = game
+    @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
+    @draft = version
+    render "game_projects/show", status: :unprocessable_entity
+  end
 
   def version_in_studio
     RulebookVersion.joins(:game_project).merge(@studio.game_projects).find(params[:id])

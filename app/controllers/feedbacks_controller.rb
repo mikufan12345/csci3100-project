@@ -45,7 +45,10 @@ class FeedbacksController < ApplicationController
       @feedbacks = @feedbacks.where(priority: priority)
     end
     if params[:game_project_id].present?
-      @feedbacks = @feedbacks.where(rulebook_versions: { game_project_id: params[:game_project_id] })
+      game = find_in_studio(GameProject, params[:game_project_id])
+      return if game.nil?
+
+      @feedbacks = @feedbacks.where(rulebook_versions: { game_project_id: game.id })
     end
     @feedbacks = @feedbacks.order(created_at: :desc, id: :desc)
   end

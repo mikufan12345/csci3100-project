@@ -481,3 +481,45 @@ Left undone:
 - Production implementation of #4, #6, and #12.
 - The remaining feasible fixes (#13, #8, #10, #2, #5, #3, #1, #7a).
 - Deferred by agreement: #7b database triggers, #9 README, and #11 Render verification.
+
+## 2026-12-01 — Fix #4/#6/#12: green implementation of Batch A
+
+Requested work: finish the small user-visible fixes from the code review plan: readable filter option labels, 404s for foreign/missing game filters, and useful errors on a failed draft save.
+
+Red commit: `1b8de1e` — `test: red tests for filter labels, game filters and draft errors`.
+Green commit: follows this entry; it was not pushed at the time of writing.
+
+Files changed:
+
+- `app/views/feedbacks/index.html.erb`: replaced four literal `%= ... %>` fragments with `<%= ... %>` output tags.
+- `app/controllers/feedbacks_controller.rb`: resolves `game_project_id` through `find_in_studio` before applying the feedback filter.
+- `app/controllers/escalations_controller.rb`: resolves `game_project_id` through `find_in_studio` and filters by `rule_modules.game_project_id`.
+- `app/controllers/rulebook_versions_controller.rb`: validates and de-duplicates module ids before saving, rejects empty/blank/non-numeric/foreign ids, and renders the invalid draft on the game page.
+- `app/models/rulebook_version.rb`: summary presence now applies to drafts as well as public versions.
+- `app/views/game_projects/show.html.erb`: shows full messages from the invalid draft.
+- `features/step_definitions/playtest_steps.rb`: the deliberate incomplete-draft fixture now saves without validation; a new step asserts that no version was created.
+- `spec/requests/feedbacks_spec.rb` and `spec/requests/rulebook_versions_spec.rb`: small corrections to materialize the fixture and assert the escaped error text actually rendered.
+
+Why:
+
+- Literal ERB text made the filter labels unreadable.
+- A foreign game id is a foreign record id under the project rules and must 404, even though the studio-scoped base relation could not leak rows.
+- A blank summary or empty module selection previously produced a redirect or a silent empty draft; users now see why the save failed and no partial rows are written.
+- The stronger summary validation required the deliberately invalid Cucumber fixture to bypass validation.
+
+Commands run and printed results:
+
+- `bin/rspec spec/requests/feedbacks_spec.rb spec/requests/escalations_spec.rb spec/requests/rulebook_versions_spec.rb`: first `21 examples, 13 failures`, then `21 examples, 3 failures` after the initial implementation, then `21 examples, 0 failures`.
+- `bundle exec cucumber features/publish_rulebook.feature features/triage_feedback.feature`: first `26 scenarios (1 failed, 25 passed)`, `537 steps (1 failed, 3 skipped, 533 passed)`; after the fixture fix, `26 scenarios (26 passed)`, `537 steps (537 passed)`.
+- `bin/rspec`: `74 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m39.870s.
+- `bundle exec rake test:all`: RSpec and Cucumber as above; printed `Combined line coverage of app/: 404 / 426 (94.84%)` and exited 0.
+- `git status --short` and `git diff --stat` before the commit showed nine modified tracked files (including the two test-file corrections above).
+
+Checks skipped:
+
+- None. All targeted and full checks listed in the plan were run.
+
+Pushed: no.
+
+Left undone: the remaining feasible fixes (#13, #8, #10, #2, #5, #3, #1, #7a), and the deferred #7b triggers, #9 README, and #11 Render verification.

@@ -23,7 +23,8 @@ Given("the game {string} has a {word} version {int} with summary {string} includ
 end
 
 Given("the game {string} has an incomplete draft version {int}") do |game_title, number|
-  game_named(game_title).rulebook_versions.create!(version_number: number, status: 0, summary: "")
+  version = game_named(game_title).rulebook_versions.new(version_number: number, status: 0, summary: "")
+  version.save!(validate: false)
 end
 
 Given("version {int} of {string} is now archived") do |number, game_title|
