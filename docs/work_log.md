@@ -593,3 +593,35 @@ Checks skipped:
 Pushed: no.
 
 Left undone: Batch C (#2, #5, #3), Batch D (#7a), Batch E (#1), and the deferred #7b triggers, #9 README, and #11 Render verification.
+
+## 2026-12-01 — Fix #2/#3: red tests for publish input and escalation safety
+
+Requested work: start Batch C with the high-severity service fixes from the plan: strict publish input parsing and escalation callback revalidation/hardening.
+
+Files changed:
+
+- `spec/services/publish_input_validation_spec.rb` (new): rejects malformed deprecation ids, non-game and nonexistent ids, mixed valid/invalid ids, and malformed replacement ids; accepts duplicate valid deprecation ids.
+- `spec/services/escalation_safety_spec.rb` (new): checks rollback atomicity and a two-thread race at the escalation threshold.
+
+Why:
+
+- The project requires red tests before implementation.
+- The plan requires revalidating the escalation concerns before changing the callback: a rolled-back feedback must not leak escalation state, and concurrent third/fourth reports must create one escalation.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/publish_input_validation_spec.rb`: `11 examples, 7 failures`. The seven are malformed/non-positive/nonexistent/foreign/mixed deprecation ids.
+- `bin/rspec spec/services/publish_input_validation_spec.rb spec/services/escalation_safety_spec.rb`: `13 examples, 7 failures`; both escalation-safety examples passed.
+- `bin/rspec spec/services/escalation_safety_spec.rb`: `2 examples, 0 failures`.
+
+Pre-flight decision from those results: the current `after_create` callback is already inside the feedback transaction and the tested race is already serialized by the database's unique escalation index. The callback will not be moved to `after_commit`.
+
+Checks skipped:
+
+- A full Cucumber feature was not added: the publish-input cases are service-level API validation and the escalation concerns already have features in `features/priority_escalation.feature`.
+- Full suites were not run after the red edits.
+
+Commit SHA: none yet (red commit follows).
+Pushed: no.
+
+Left undone: production implementation for strict publish parsing. #3 needs no callback change based on the revalidation; #5 is already covered and implemented by the Batch A draft-creation work.
