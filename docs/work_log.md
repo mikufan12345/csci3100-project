@@ -901,3 +901,40 @@ Commit SHA: none for the push itself. The pushed HEAD was `8fa623746ee5f67727fb1
 Pushed: yes, to `origin/main`; the push updated the remote from `022b061` to `8fa6237`.
 
 Left undone: #9 README and #11 Render verification.
+
+## 2026-12-01 — Fix failing CI after push
+
+Requested work: investigate and fix the GitHub Actions failure on `8fa6237` after the implementation push.
+
+Files changed:
+
+- `config/application.rb`: removed `lib/simplecov_setup.rb` and `lib/coverage_gate.rb` from Rails autoloading/eager loading.
+- `.github/workflows/ci.yml`: run `bundle exec rails db:prepare` instead of `bin/rails db:prepare`.
+- `spec/workflow_ci_spec.rb`: regression examples for the CI command and the autoload ignore list.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The failing Actions run showed `Zeitwerk::NameError: expected file .../lib/simplecov_setup.rb to define constant SimplecovSetup`. That file is a side-effect bootstrap, not a class file. It was being eager-loaded because Rails 7.1's `config.autoload_lib` included it.
+- After the first boot failed, later spec files hit `FrozenError` while Rails retried initialization. The autoload ignore list is the root fix.
+- The Prepare test database step also printed Rails usage instead of running `db:prepare`; under `bundler-cache`, the local `bin/rails` binstub was unreliable. `bundle exec rails db:prepare` matches the working local command.
+
+Commands run and printed results:
+
+- `gh run list --limit 10`: runs `46677535439` and `46677479333` were failures for the two newly pushed commits; older baseline runs had passed.
+- `gh run view 46677535439 --log-failed`: RSpec failed while loading spec files with `Zeitwerk::NameError` for `lib/simplecov_setup.rb`, followed by repeated `FrozenError: can't modify frozen Array` during subsequent boot attempts.
+- `gh run view 46677535439 --log`: the Prepare test database step printed `Usage: rails COMMAND [options]` instead of running `db:prepare`.
+- `bin/rspec`: `108 examples, 0 failures` after adding the regression examples.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m37.376s.
+- `bundle exec rake test:all`: printed `Combined app/ coverage 458 / 476 (96.22%)` and exited 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:27:46 CST`.
+- `git status --short` before the edits showed no local changes.
+
+Checks skipped:
+
+- GitHub Actions has not yet been rerun after this fix. The commit must be pushed before the new run can be checked.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
