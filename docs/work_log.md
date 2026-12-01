@@ -750,3 +750,40 @@ Commit SHA: none yet (red commit follows).
 Pushed: no.
 
 Left undone: production implementation for explicit serialization, stale-object re-read, and unique-index error handling.
+
+## 2026-12-01 — Fix #1: green publish serialization and stale-draft re-read
+
+Requested work: finish Batch E from the code review plan by making publish serialization explicit and re-reading the draft inside the lock.
+
+Red commit: `3e35d5d` — `test: red publish concurrency and stale draft checks`.
+Green commit: follows this entry; it was not pushed at the time of writing.
+
+Files changed:
+
+- `app/services/publish_rulebook_version.rb`: takes a transaction-scoped PostgreSQL advisory lock keyed by game id, re-reads the game's version rows under the lock, rejects a draft that is no longer draft, resets the cached version association after archiving, and keeps BR2 ordering (lock/deprecate/stamp/archive/publish). Validation failures expose `failure_message`; `ActiveRecord::RecordNotUnique` is converted to a normal false result.
+- `spec/services/publish_concurrency_spec.rb`: keeps three deterministic examples: stale draft rejection, rollback leaves no BR2/archive state, and the service takes a transaction-scoped per-game advisory lock.
+
+Why:
+
+- The plan identified the stale in-memory draft guard as the real weakness. The final service re-reads the draft from locked database state instead of trusting the caller's object.
+- An advisory lock serializes publishes per game across processes without a schema change. The version-row lock remains as extra protection for the BR2 set.
+- Several attempted process-timing concurrency examples were removed. Rails' test connection leasing made in-process threads share one connection, and separate-process timing could not deterministically force one publish to hold the lock before the other started. Those attempts are not recorded as passes; the retained lock-lifecycle example is deterministic.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/publish_concurrency_spec.rb`: after the final test design, `3 examples, 0 failures` (with three harmless `there is already a transaction in progress` warnings from the non-transactional spec fixture cleanup).
+- `bin/rspec spec/services/publish_concurrency_spec.rb spec/services/publish_rulebook_version_spec.rb`: `11 examples, 0 failures`.
+- `bin/rspec`: `106 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m37.995s.
+- `bundle exec rake test:all`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, `Combined app/ coverage 458 / 476 (96.22%)`, exit 0.
+- The test database was reset with `RAILS_ENV=test bundle exec rake db:drop db:create db:schema:load` after temporary concurrency probes; output confirmed `Dropped database 'csci3100_project_test'` and `Created database 'csci3100_project_test'`.
+- `git status --short`/`git diff --stat` before the commit showed only `app/services/publish_rulebook_version.rb` and `spec/services/publish_concurrency_spec.rb` modified.
+
+Checks skipped:
+
+- A deterministic two-process race assertion was not retained for the reasons above. The retained tests cover stale objects, rollback safety, and acquisition of the per-game lock.
+- No deployment or Render verification was performed.
+
+Pushed: no.
+
+Left undone: deferred #7b database triggers, #9 README (blocked on final deployment/commit/Actions/AI disclosures), and #11 Render verification.
