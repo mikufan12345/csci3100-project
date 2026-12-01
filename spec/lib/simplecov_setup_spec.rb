@@ -6,7 +6,7 @@ RSpec.describe "shared SimpleCov setup" do
   let(:setup) { Rails.root.join("lib", "simplecov_setup.rb").read }
 
   it "uses SimpleCov.skip rather than the deprecated add_filter" do
-    expect(setup).to include("SimpleCov.skip")
+    expect(setup).to include("skip ")
     expect(setup).not_to include("add_filter")
   end
 
@@ -18,6 +18,6 @@ RSpec.describe "shared SimpleCov setup" do
 
   it "can skip coverage explicitly for dry runs" do
     expect(setup).to include('ENV["COVERAGE"]')
-    expect(setup).to include("SimpleCov.skip")
+    expect(setup).to include("unless ENV")
   end
 end

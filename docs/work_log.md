@@ -554,3 +554,42 @@ Commit SHA: none yet (red commit follows).
 Pushed: no.
 
 Left undone: implementation of #8, #10, and #13. A Cucumber scenario is not applicable to these tooling changes.
+
+## 2026-12-01 — Fix #8/#10/#13: green coverage and SimpleCov cleanup
+
+Requested work: finish Batch B from the code review plan: shared SimpleCov bootstrap, a real 80% coverage gate, and CI enforcement.
+
+Red commit: `3817f2b` — `test: red tests for coverage gate and SimpleCov cleanup`.
+Green commit: follows this entry; it was not pushed at the time of writing.
+
+Files changed:
+
+- `lib/simplecov_setup.rb` (new): one bootstrap using `SimpleCov.skip`, a one-day merge timeout, and `COVERAGE=0` to disable coverage.
+- `lib/coverage_gate.rb` (new): plain Ruby parser that unions suite coverage, requires both suite keys, fails closed on missing/invalid/empty data, and enforces 80%.
+- `lib/tasks/test_all.rake`: `test:all` now runs both suites then invokes `test:coverage_check`; the standalone check aborts below target.
+- `spec/rails_helper.rb`, `features/environment.rb`, `test/test_helper.rb`: require the shared setup before Rails loads, with suite-specific project names.
+- `.github/workflows/ci.yml`: added a Coverage gate step after Cucumber; no `continue-on-error`.
+- `spec/lib/coverage_gate_spec.rb`, `spec/lib/simplecov_setup_spec.rb`, `spec/workflow_ci_spec.rb`: corrected the synthetic fixtures and assertions after the red commit.
+
+Why:
+
+- The deprecated `add_filter` calls made every suite emit warnings, and a Cucumber dry run could overwrite the useful merged result set.
+- The old `test:all` only warned below 80% and CI never checked coverage, so the project rule was not enforced.
+- Putting the gate outside `app/` keeps it out of the measured code.
+
+Commands run and printed results:
+
+- `bin/rspec`: `83 examples, 0 failures`; no `SimpleCov.add_filter` warnings.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m41.117s.
+- `cp coverage/.resultset.json /tmp/resultset-before-dryrun.json && COVERAGE=0 bundle exec cucumber -p dryrun >/tmp/dryrun.log 2>&1`: exit 0; `cmp -s` printed `resultset_unchanged=0` (identical files); the log contained no DEPRECATION lines and ended with `70 scenarios (70 skipped)`, `1159 steps (1159 skipped)`.
+- First `bundle exec rake test:all` after implementation failed at the gate with `missing coverage results: Cucumber, Features`. The Rake task used `%w[...]`, which split the suite name at the space; it was changed to a two-element string array.
+- Second `bundle exec rake test:all`: printed `Combined app/ coverage 412 / 426 (96.71%)` and exited 0.
+- `bundle exec rake test:coverage_check` with all hits synthetically set to zero: exit 1, printed `Combined app/ coverage 0 / 426 (0.00%) is below the 80% target`. The original result set was restored afterward.
+
+Checks skipped:
+
+- The GitHub Actions workflow itself could not be executed locally or verified against a real Actions run. The workflow content is checked by `spec/workflow_ci_spec.rb`.
+
+Pushed: no.
+
+Left undone: Batch C (#2, #5, #3), Batch D (#7a), Batch E (#1), and the deferred #7b triggers, #9 README, and #11 Render verification.

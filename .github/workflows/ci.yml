@@ -36,3 +36,5 @@ jobs:
         run: bin/rspec --format progress
       - name: Cucumber
         run: bundle exec cucumber
+      - name: Coverage gate
+        run: bundle exec rake test:coverage_check
