@@ -65,11 +65,12 @@ RSpec.describe Feedback, type: :model do
     expect(feedback).not_to be_valid
   end
 
-  it "rejects a module from another game even when it is included in this version" do
-    other_game = game!(studio, "Quiet Dice")
-    bidding = mod!(other_game, "Bidding")
-    RulebookInclusion.create!(rulebook_version: version, rule_module: bidding)
-    feedback = build_feedback(qualified, "A module from another game.", rule_module: bidding)
+  it "rejects a module that is only included in another version of the same game" do
+    version.update_columns(status: RulebookVersion::STATUS_ARCHIVED)
+    other_version = version!(game, number: 2, status: RulebookVersion::STATUS_PUBLIC)
+    RulebookInclusion.create!(rulebook_version: other_version, rule_module: other_module)
+    session = session!(playtester, other_version, minutes: 40, scenarios: 2)
+    feedback = build_feedback(session, "Magic is not in the archived version.", rule_module: rule_module)
     expect(feedback).not_to be_valid
   end
 

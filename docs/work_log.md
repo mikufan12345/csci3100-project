@@ -689,3 +689,36 @@ Commit SHA: none yet (red commit follows).
 Pushed: no.
 
 Left undone: model implementations for #7a and the later Batch E/#1 concurrency work.
+
+## 2026-12-01 — Fix #7a: green model integrity validations
+
+Requested work: implement the model-level half of finding #7 (database triggers are deferred by agreement).
+
+Red commit: `f1db40b` — `test: red model integrity checks for replacements and inclusions`.
+Green commit: follows this entry; it was not pushed at the time of writing.
+
+Files changed:
+
+- `app/models/rule_module.rb`: validates that a replacement is a different module of the same game.
+- `app/models/rulebook_inclusion.rb`: validates that the module and version belong to the same game.
+- `spec/models/feedback_spec.rb`: final extra case checks a module included only in another public version of the same game; the earlier public-version and cross-game attempts were replaced because those cases are already blocked by other validations.
+
+Why:
+
+- These validations stop invalid direct ActiveRecord writes before the deferred database-trigger work.
+- Existing feedback inclusion validation remains the source of truth for which modules a session may report on.
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/rule_module_spec.rb spec/models/rulebook_inclusion_spec.rb spec/models/feedback_spec.rb`: `16 examples, 0 failures`.
+- `bin/rspec`: `103 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m47.257s.
+- `bundle exec rake test:all`: printed `Combined app/ coverage 445 / 460 (96.74%)` and exited 0.
+
+Checks skipped:
+
+- None.
+
+Pushed: no.
+
+Left undone: Batch E (#1 publish serialization/re-read) and the deferred #7b triggers, #9 README, and #11 Render verification.
