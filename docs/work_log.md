@@ -787,3 +787,84 @@ Checks skipped:
 Pushed: no.
 
 Left undone: deferred #7b database triggers, #9 README (blocked on final deployment/commit/Actions/AI disclosures), and #11 Render verification.
+
+## 2026-12-01 — Final commit-message and work-log correction
+
+Requested work: rename the newly added local commits so their subjects do not contain issue numbers, then add a final documentation commit with an updated work log and the implementation plan.
+
+Files changed:
+
+- Git history only for the ten unpushed commits after `022b061`: five green-commit subjects had issue numbers removed. Commit contents, authors, dates, and ordering were preserved.
+- `docs/work_log.md`: this entry records the SHA changes and confirms that earlier entries naming the old green-commit SHAs are now historical references.
+- `docs/code_review_implementation_plan.md`: added a short implementation-status appendix and included the plan file in the final documentation commit.
+
+Why:
+
+- The issue numbers belong in the work log and implementation plan, not in permanent commit subjects.
+- The branch was ahead of `origin/main` by exactly these ten commits, so the history rewrite was local-only. Nothing was pushed before or after the rewrite.
+
+Commit SHA mapping (old -> new):
+
+- `1b8de1e` -> `1b8de1e` — `test: red tests for filter labels, game filters and draft errors` (unchanged).
+- `464acd4` -> `5fc4875` — `fix: filter labels, game filters and draft errors`.
+- `3817f2b` -> `4f7c114` — `test: red tests for coverage gate and SimpleCov cleanup` (unchanged subject, new SHA).
+- `8c6287f` -> `457551c` — `fix: enforce coverage gate and clean SimpleCov startup`.
+- `3daabb9` -> `dc6fab0` — `test: red publish input validation and escalation safety checks` (unchanged subject, new SHA).
+- `2bd3574` -> `12b583d` — `fix: validate publish ids and revalidate escalation safety`.
+- `f1db40b` -> `7fc0ae1` — `test: red model integrity checks for replacements and inclusions` (unchanged subject, new SHA).
+- `ac2ea83` -> `f177dfe` — `fix: validate replacement and inclusion ownership`.
+- `3e35d5d` -> `ca9d3b4` — `test: red publish concurrency and stale draft checks` (unchanged subject, new SHA).
+- `51e9c00` -> `e6815ca` — `fix: serialize publishes and re-read locked draft`.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 22:46:04 CST`.
+- Before the rewrite, `git branch -vv`: `main 51e9c00 [origin/main: ahead 10]`, confirming all ten commits were unpushed.
+- First `git rebase -i` attempt failed because the inline sequence-editor script received an empty filename; `git status --short` was empty and `HEAD` stayed at `51e9c00`, so no history changed.
+- Second attempt used `/tmp/git-sequence-editor.py` and `/tmp/git-message-editor.py`: `Successfully rebased and updated refs/heads/main`.
+- `git log --reverse --format='%H%x09%s' 022b061..HEAD` after the rewrite printed the ten commits listed in the mapping above, with no issue numbers in any subject.
+- `git status --short` after the rewrite: empty.
+
+Checks skipped:
+
+- `bin/rspec`, `bundle exec cucumber`, and `bundle exec rake test:all` were not rerun after the message-only rewrite. The verified results from the immediately preceding green state remain valid because no file contents changed.
+- No push or CI verification was performed.
+
+Commit SHA: none at the time this entry was written; this entry is committed by the final docs commit. The original final docs commit was `2466528`; the first amendment changed it to `2891dff`, and this amendment will produce the current HEAD SHA.
+Pushed: no.
+
+Left undone: #9 README and #11 Render verification. #7b database triggers were reviewed again and intentionally declined rather than left pending.
+
+## 2026-12-01 — Record the decision to decline database triggers
+
+Requested work: fold the #7b decision into the most recent documentation commit after verifying that application writes go through Rails.
+
+Files changed:
+
+- `docs/code_review_implementation_plan.md`: changed the #7b status from deferred to intentionally declined and recorded why.
+- `docs/work_log.md`: records the audit and the final decision.
+
+Why:
+
+- A repository audit found no non-Rails database client, no `psql` usage in application code, and no raw SQL `INSERT`/`UPDATE`/`DELETE` in `app/`.
+- The only raw SQL in `app/` is a read-only advisory-lock query in `PublishRulebookVersion`.
+- Controllers, services, user registration, and seeds write through ActiveRecord models and relations.
+- The remaining `update_all`, `update_column`, and `update_columns` calls are deliberate Rails writes needed for BR2/BR3/BR4 ordering. They are guarded by service-level validation and are not evidence of an external writer.
+- Therefore raw-SQL triggers are unnecessary defense-in-depth for this project. Model-level validation remains the applicable integrity boundary.
+
+Commands run and printed results:
+
+- `git status --short` before the edit: clean.
+- `git log --oneline -3`: `2891dff docs: finalize commit names and work log`, `e6815ca fix: serialize publishes and re-read locked draft`, `ca9d3b4 test: red publish concurrency and stale draft checks`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:13:16 CST`.
+- The audit used `rg` over `app/`, `lib/`, `config/`, `db/seeds.rb`, `spec/`, and `features/`. It found no `PG.connect`, `PG::`, `psql`, Sequel, DataMapper, or mysql2 usage, and no raw SQL writes. It found the advisory-lock `select_value` call in `app/services/publish_rulebook_version.rb` and intentional validation-bypassing Rails writes in the publish and escalation services.
+
+Checks skipped:
+
+- `bin/rspec`, `bundle exec cucumber`, and `bundle exec rake test:all` were not rerun. This amendment changes documentation only.
+- No push or CI verification was performed.
+
+Commit SHA: none at the time this entry was written; this entry is included by the amended documentation commit.
+Pushed: no.
+
+Left undone: #9 README and #11 Render verification.

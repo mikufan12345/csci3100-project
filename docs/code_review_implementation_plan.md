@@ -1145,3 +1145,15 @@ This plan does not cover the separate personal-data/secret cleanup items raised 
 - auditing ignored local logs/caches/databases
 
 Those require explicit approval before any destructive Git operation.
+
+## Implementation status after the code-review fixes
+
+The feasible fixes from this plan were implemented test-first on 2026-12-01. Findings #1–#6, #8, #10, #12, and #13 are complete. Finding #7a (model validations) is complete. Finding #3 was revalidated without changing the escalation callback: rollback and race checks already passed. Finding #5 was covered by the draft-creation slice.
+
+Remaining items:
+
+- #7b: intentionally declined. An audit found that all normal application writes go through Rails/ActiveRecord, with no external database client or raw SQL writes in `app/`. Model-level validation is sufficient for this project. The `update_all`/`update_column` calls are inside Rails services, are guarded by service-level checks, and are required for BR2/BR3/BR4 ordering.
+- #9: README still needs final deployment and submission facts.
+- #11: Render/Puma worker configuration still needs verification inside Render, or a real deployment log showing the worker count.
+
+This file is included in the final documentation commit alongside the work-log correction.
