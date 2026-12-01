@@ -1034,3 +1034,36 @@ Pushed: the green-causing code commit `0b7ff62` was already pushed to `origin/ma
 Actions URL for the green commit `0b7ff62`: https://github.com/mikufan12345/csci3100-project/actions/runs/46681938111
 
 Left undone: #9 README and #11 Render verification.
+
+## 2026-12-01 — Fix Render Docker build bundler mismatch
+
+Requested work: fix the failed Render deployment where `assets:precompile` aborted because the image had Bundler `2.5.22` while `Gemfile.lock` pins `2.6.9`.
+
+Files changed:
+
+- `Dockerfile`: install `bundler -v 2.6.9` before `bundle install`, and run asset precompilation through `bundle exec rails`.
+- `spec/dockerfile_spec.rb` (new): regression examples for the pinned Bundler install and Bundler-based asset precompilation.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The Render build log showed `Activating bundler (~> 2.6) failed` and `Could not find 'bundler' (~> 2.6) - did find: [bundler-2.5.22]` during `SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile`.
+- The project lockfile ends with `BUNDLED WITH 2.6.9`, so the Docker build image must install that exact Bundler version.
+- Using `bundle exec rails assets:precompile` avoids relying on the Bundler-generated `bin/rails` stub that previously behaved inconsistently.
+
+Commands run and printed results:
+
+- `bin/rspec spec/dockerfile_spec.rb`: first `2 examples, 2 failures` (red regression), then `2 examples, 0 failures` after the Dockerfile fix.
+- `bin/rspec`: `110 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m37.955s.
+- `bundle exec rake test:all`: `Combined app/ coverage 485 / 504 (96.23%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:46:06 CST`.
+
+Checks skipped:
+
+- The actual Render build has not yet been rerun after pushing this change.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: retry the Render deploy and verify `/up`; #9 README and #11 Render/Puma worker verification remain.
