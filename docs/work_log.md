@@ -1007,3 +1007,30 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
+
+## 2026-12-01 — Verify green CI after coverage fix
+
+Requested work: confirm the GitHub Actions run for the pushed coverage-start fix.
+
+Files changed:
+
+- `docs/work_log.md`: this entry records the completed Actions result and URL. No application code changed in this slice.
+
+Commands run and printed results:
+
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:42:22 CST`.
+- `gh run list --limit 3 --json databaseId,headSha,status,conclusion,url`: run `46681938111` for HEAD `0b7ff62d5141265ceea61d9443ef399e30f0d5aa` was `in_progress`; previous runs were failures.
+- Polling `gh run view 46681938111 --json status`: `in_progress` five times, then `completed`.
+- `gh run view 46681938111 --json status,conclusion,url`: `{"conclusion":"success","status":"completed","url":"https://github.com/mikufan12345/csci3100-project/actions/runs/46681938111"}`.
+- `git status --short` before this entry: empty.
+
+Checks skipped:
+
+- No local tests were rerun for this documentation-only verification entry.
+
+Commit SHA: none at the time this entry was written; this entry is committed by the following documentation commit.
+Pushed: the green-causing code commit `0b7ff62` was already pushed to `origin/main`; this work-log entry follows in a separate documentation commit.
+
+Actions URL for the green commit `0b7ff62`: https://github.com/mikufan12345/csci3100-project/actions/runs/46681938111
+
+Left undone: #9 README and #11 Render verification.
