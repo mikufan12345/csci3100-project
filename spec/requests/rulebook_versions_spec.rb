@@ -57,11 +57,11 @@ RSpec.describe "draft creation", type: :request do
         rulebook_version: { summary: "A draft with a foreign module." },
         module_ids: [combat.id, foreign_module.id]
       }
-    end.not_to change(RulebookVersion, :count)
+    end.not_to change(RulebookInclusion, :count)
 
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.body).to include("select at least one module belonging to this game")
-    expect(RulebookInclusion.count).to be_zero
+    expect(RulebookVersion.where(game_project: game).count).to be_zero
   end
 
   it "rejects a non-numeric module id without creating a draft" do
@@ -82,10 +82,11 @@ RSpec.describe "draft creation", type: :request do
         rulebook_version: { summary: "A valid draft." },
         module_ids: [combat.id, combat.id.to_s]
       }
-    end.to change(RulebookVersion, :count).by(1)
+    end.to change(RulebookInclusion, :count).by(1)
 
     expect(response).to have_http_status(:redirect)
-    expect(RulebookInclusion.count).to eq(1)
+    draft = RulebookVersion.where(game_project: game).last
+    expect(draft.rulebook_inclusions.count).to eq(1)
   end
 
   it "creates inclusions for valid module ids" do
@@ -96,10 +97,11 @@ RSpec.describe "draft creation", type: :request do
         rulebook_version: { summary: "A valid draft." },
         module_ids: [combat.id, magic.id]
       }
-    end.to change(RulebookVersion, :count).by(1)
+    end.to change(RulebookInclusion, :count).by(2)
 
     expect(response).to have_http_status(:redirect)
-    expect(RulebookInclusion.count).to eq(2)
+    draft = RulebookVersion.where(game_project: game).last
+    expect(draft.rulebook_inclusions.count).to eq(2)
   end
 
   it "does not archive the public version when a draft save fails" do

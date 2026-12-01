@@ -2,24 +2,11 @@
 
 require "rails_helper"
 
-RSpec.describe "publish concurrency", use_transactional_fixtures: false do
+RSpec.describe "publish concurrency" do
   let(:studio) { studio!("Neon Dice Co.") }
   let(:game) { game!(studio) }
   let(:combat) { mod!(game, "Combat") }
   let(:carol) { member!(studio, User::PLAYTESTER, "carol@example.com") }
-
-  after do
-    ActiveRecord::Base.connection.commit_db_transaction unless ActiveRecord::Base.connection.transaction_open?
-    Feedback.delete_all
-    PlaytestSession.delete_all
-    RulebookInclusion.delete_all
-    RulebookVersion.delete_all
-    RuleModule.delete_all
-    GameProject.delete_all
-    User.delete_all
-    Studio.delete_all
-    ActiveRecord::Base.connection.begin_db_transaction
-  end
 
   def publish(version)
     PublishRulebookVersion.new(version: version, deprecate_module_ids: [], replacements: {}).call

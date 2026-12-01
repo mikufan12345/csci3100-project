@@ -938,3 +938,36 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
+
+## 2026-12-01 — Fix leaked test state in CI
+
+Requested work: fix the second GitHub Actions failure after pushing the CI boot fix.
+
+Files changed:
+
+- `spec/services/publish_concurrency_spec.rb`: restored normal transactional fixtures; the previous non-transactional cleanup committed rows into the test database and leaked state between examples.
+- `spec/requests/rulebook_versions_spec.rb`: changed global `RulebookInclusion.count` assertions to relative `change` matchers and assertions scoped to the draft under test.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- Actions run `46679428572` got past boot but failed three draft-creation examples because `RulebookInclusion.count` was 4, 5, and 6 instead of 0, 1, and 2.
+- The non-transactional publish-concurrency spec committed and manually cleaned fixture rows. That pattern was not safe when the full suite ran in CI, so it was removed.
+- The request specs should assert the effect of each request, not the total number of pre-existing rows in the database.
+
+Commands run and printed results:
+
+- `gh run view 46679428572 --log-failed`: RSpec ran `108 examples, 3 failures`; failures were `rejects a foreign module id without creating a draft or inclusion`, `creates one inclusion for duplicate module ids`, and `creates inclusions for valid module ids`.
+- `bin/rspec`: `108 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m37.366s.
+- `bundle exec rake test:all`: `Combined app/ coverage 458 / 476 (96.22%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-01 23:31:05 CST`.
+
+Checks skipped:
+
+- GitHub Actions has not yet been rerun after this fix. The commit must be pushed before the new run can be checked.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: verify the new GitHub Actions run after pushing; #9 README and #11 Render verification remain.
