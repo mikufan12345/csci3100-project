@@ -722,3 +722,31 @@ Checks skipped:
 Pushed: no.
 
 Left undone: Batch E (#1 publish serialization/re-read) and the deferred #7b triggers, #9 README, and #11 Render verification.
+
+## 2026-12-01 — Fix #1: red publish concurrency tests
+
+Requested work: start Batch E from the code review plan by proving the publish service's stale-object and per-game serialization weaknesses.
+
+Files changed:
+
+- `spec/services/publish_concurrency_spec.rb` (new): stale draft re-publish, rollback cleanup after a failed final update, and two threads publishing two drafts of one game.
+
+Why:
+
+- The pre-flight review found that the existing version-row lock is not enough when a stale in-memory draft passed the initial guard.
+- The tests use queues to align threads and avoid sleep-only synchronization. The concurrency describe block disables transactional fixtures and cleans up its own rows.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/publish_concurrency_spec.rb`: `3 examples, 2 failures`. The stale draft publish returned true instead of false, and the concurrent publish left zero drafts instead of one. The rollback-cleanup example already passed.
+- `git status --short`: the new spec file was untracked.
+
+Checks skipped:
+
+- No Cucumber scenario was added. The existing publish and BR2 features cover the user-visible flow; this slice targets transaction semantics.
+- Full suites were not run after the red edit.
+
+Commit SHA: none yet (red commit follows).
+Pushed: no.
+
+Left undone: production implementation for explicit serialization, stale-object re-read, and unique-index error handling.
