@@ -658,3 +658,34 @@ Checks skipped:
 Pushed: no.
 
 Left undone: Batch D (#7a model validations), Batch E (#1 publish concurrency), and the deferred #7b triggers, #9 README, and #11 Render verification.
+
+## 2026-12-01 — Fix #7a: red model integrity tests
+
+Requested work: start Batch D from the code review plan by adding model validations for replacements and rulebook inclusions.
+
+Files changed:
+
+- `spec/models/rule_module_spec.rb` (new): same-game replacement is valid; other-game and self replacement are invalid; no replacement is valid.
+- `spec/models/rulebook_inclusion_spec.rb` (new): same-game module/version is valid; another game's module is invalid.
+- `spec/models/feedback_spec.rb`: added a case where feedback names a module from another game even if an inclusion row exists.
+
+Why:
+
+- The database has foreign keys for the replacement column but no same-game/self check, and inclusion rows could be built across games through ActiveRecord.
+- The first draft of the extra feedback case tried to create a session on a draft version, which is correctly rejected by the existing public-version rule. It was changed to exercise a cross-game module through `RulebookInclusion` instead.
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/rule_module_spec.rb spec/models/rulebook_inclusion_spec.rb spec/models/feedback_spec.rb`: `16 examples, 4 failures`; the four are the two invalid replacement cases, the cross-game inclusion case, and the revised feedback case.
+- `bin/rspec spec/models/feedback_spec.rb:68`: the revised feedback case failed as expected (`expected ... not_to be_valid`).
+- `git status --short`: two new spec files and `spec/models/feedback_spec.rb` modified.
+
+Checks skipped:
+
+- Full suites were not run after the red edits.
+- No Cucumber scenario was added: these are model-level integrity invariants with no distinct user-visible flow.
+
+Commit SHA: none yet (red commit follows).
+Pushed: no.
+
+Left undone: model implementations for #7a and the later Batch E/#1 concurrency work.

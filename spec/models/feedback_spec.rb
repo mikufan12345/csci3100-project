@@ -65,6 +65,14 @@ RSpec.describe Feedback, type: :model do
     expect(feedback).not_to be_valid
   end
 
+  it "rejects a module from another game even when it is included in this version" do
+    other_game = game!(studio, "Quiet Dice")
+    bidding = mod!(other_game, "Bidding")
+    RulebookInclusion.create!(rulebook_version: version, rule_module: bidding)
+    feedback = build_feedback(qualified, "A module from another game.", rule_module: bidding)
+    expect(feedback).not_to be_valid
+  end
+
   it "keeps the submitted comments when a later save posts new text" do
     feedback = build_feedback(qualified, "Keep this sentence.")
     feedback.save!
