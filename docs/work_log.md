@@ -1106,3 +1106,39 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.
+
+## 2026-12-02 — Home link in the shared navigation
+
+Requested work: make the home page button appear in the subtabs so navigation is easier.
+
+Files changed:
+
+- `spec/requests/navigation_spec.rb` (new): red request examples for a Games link in the shared layout for playtester, arbiter and admin, and no such link for a signed-out visitor.
+- `app/views/layouts/application.html.erb`: added `link_to "Games", root_path` alongside the existing Feedback triage / Escalations / Sign out tabs for signed-in users.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The signed-in header already showed "Feedback triage", "Escalations" and "Sign out" but offered no link back to the games home page.
+- Putting the link in the shared layout makes it available on every page (including all subtab pages) without duplicating markup into each view.
+
+Commands run and printed results:
+
+- Initial `bin/rspec spec/requests/navigation_spec.rb` could not boot: `PG::ConnectionBad: connection to server at "127.0.0.1", port 5432 failed: Connection refused`.
+- `service postgresql start` failed with `install: cannot change owner and permissions of '/var/run/postgresql': No such file or directory`; `sudo` and `runuser` were unavailable without a password, so a temporary local cluster was started in `/tmp/pgdata` (socket `/tmp/pgsocket`, port 5432) with UTF-8 encoding.
+- `bin/rails db:prepare`: `Created database 'csci3100_project_development'`, `Created database 'csci3100_project_test'`.
+- Red `bin/rspec spec/requests/navigation_spec.rb`: `4 examples, 3 failures` (the playtester example initially used `/feedbacks`, which correctly returns 403; it was changed to `root_path` while the link was still absent).
+- Green `bin/rspec spec/requests/navigation_spec.rb`: `4 examples, 0 failures`.
+- `bin/rspec`: `117 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m36.917s.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 16:55:08 CST`.
+
+Checks skipped:
+
+- Red commit verification was not rerun as a separate command after changing the playtester example's path; the three other failures had already shown the link was absent.
+- CI has not been checked for these commits; the local suites are green.
+
+Commit SHA: red `bf0c675e141ba58cb31b1cf2e1f9aec6b829c3fd`, green `ee88942ba50a229b33f7e1e1f83f721d2d8adc88`.
+Pushed: yes (`origin/feature/navigation-home-link`, PR #1).
+
+Left undone: CI verification remains for these commits.
