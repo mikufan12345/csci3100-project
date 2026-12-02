@@ -1138,7 +1138,7 @@ Checks skipped:
 - Red commit verification was not rerun as a separate command after changing the playtester example's path; the three other failures had already shown the link was absent.
 - CI has not been checked for these commits; the local suites are green.
 
-Commit SHA: red `bf0c675e141ba58cb31b1cf2e1f9aec6b829c3fd` (local), green commit pending at the time this entry was written.
-Pushed: no.
+Commit SHA: red `bf0c675e141ba58cb31b1cf2e1f9aec6b829c3fd`, green `ee88942ba50a229b33f7e1e1f83f721d2d8adc88`.
+Pushed: yes (`origin/feature/navigation-home-link`, PR #1).
 
-Left undone: push the commits; CI verification remains for these commits.
+Left undone: CI verification remains for these commits.
