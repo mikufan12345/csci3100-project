@@ -1107,6 +1107,74 @@ Pushed: no.
 
 Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.
 
+## 2026-12-02 — Admin can create rule modules from the game page
+
+Requested work: a user must be able to create a rule module through the app. A brand-new game had no way to gain a module, which blocked saving a draft ("select at least one module belonging to this game").
+
+Files changed:
+
+- `features/create_rule_modules.feature` (new): red Cucumber feature for admin create, blank title, playtester forbidden, foreign studio 404.
+- `features/step_definitions/playtest_steps.rb`: steps for posting a module and asserting a game's module list.
+- `spec/requests/rule_modules_spec.rb` (new): red request examples for create, blank title, playtester and arbiter 403, foreign game 404, form visibility by role, and multiple modules.
+- `config/routes.rb`: nested `rule_modules#create` under `game_projects`.
+- `app/controllers/rule_modules_controller.rb` (new): scoped create using `find_in_studio` + `authorize_role!(STUDIO_ADMIN)`; re-renders the game page with 422 on invalid input.
+- `app/models/rule_module.rb`: `validates :title, presence: true`.
+- `app/views/game_projects/show.html.erb`: "Rule modules" form for admins with error display; the existing draft module checkboxes now have something to select.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The spec gives studio admins responsibility for managing modules, but the app had no route, controller, or form for creating them. Users who founded a studio and created a game were stuck.
+- The new controller follows the existing tenancy pattern: find the game inside `current_user.studio` (404 for foreign ids) and gate the action through `authorize_role!` (403 for non-admins).
+
+Commands run and printed results:
+
+- Red `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 8 failures` (`undefined method 'game_project_rule_modules_path'`).
+- Red `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 failed)`, `40 steps (4 failed, 8 skipped, 28 passed)`.
+- Green `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 0 failures`.
+- Green `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 passed)`, `40 steps (40 passed)`.
+- `bin/rspec`: `121 examples, 0 failures`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1199 steps (1199 passed)`, 0m39.363s.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 17:03:07 CST`.
+
+Checks skipped:
+
+- CI has not been checked for these commits; local suites are green.
+
+Commit SHA: red `bc3fc8c`, green `62faee2`.
+Pushed: yes (`origin/feature/create-rule-modules`).
+
+Left undone: CI verification remains for these commits.
+
+## 2026-12-02 — Code review fixes for rule module creation
+
+Requested work: apply the four findings from the code review of `feature/create-rule-modules` in a single local commit without pushing.
+
+Files changed:
+
+- `app/controllers/rule_modules_controller.rb`: reset `game.rule_modules` and populate `@session` / `@feedback` when `@public_version` exists on 422 re-render.
+- `features/create_rule_modules.feature`, `features/step_definitions/playtest_steps.rb`: drive the HTML form (`Module title` / `Add module`) in the admin create and blank-title Cucumber scenarios and assert `"Title can't be blank"` on 422.
+- `spec/requests/rule_modules_spec.rb`: assert the 422 error message body and add an unauthenticated redirect example.
+- `docs/work_log.md`: update `62faee2` commit/push status and record this review-fix slice.
+
+Why:
+
+- Ensure the Cucumber suite exercises the actual UI form and error rendering, keep `game.rule_modules` and `@session`/`@feedback` consistent on 422 re-renders, cover unauthenticated requests in RSpec, and keep the work log accurate.
+
+Commands run and printed results:
+
+- Verification was retried locally on 2026-12-02 against this branch head: `bin/rspec`: `122 examples, 0 failures`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1200 steps (1200 passed)`, 0m38.968s.
+
+Checks skipped:
+
+- CI has not been checked for this commit.
+
+Commit SHA: `c78da4b`.
+Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
+
+Left undone: CI verification remains for this commit.
+
 ## 2026-12-02 — Home link in the shared navigation
 
 Requested work: make the home page button appear in the subtabs so navigation is easier.
@@ -1142,3 +1210,41 @@ Commit SHA: red `bf0c675e141ba58cb31b1cf2e1f9aec6b829c3fd`, green `ee88942ba50a2
 Pushed: yes (`origin/feature/navigation-home-link`, PR #1).
 
 Left undone: CI verification remains for these commits.
+
+## 2026-12-02 — Resolve PR #2 merge conflict
+
+Requested work: resolve the `docs/work_log.md` conflict on PR #2 after PR #1 was merged into `main`.
+
+Files changed:
+
+- `docs/work_log.md`: kept both PR #1's navigation entry and PR #2's two rule-module entries in the append-only log; no historical entry was rewritten.
+- `app/views/layouts/application.html.erb` and `spec/requests/navigation_spec.rb`: brought in unchanged from `main` as part of the merge.
+- Final merge commit: `def853e` (the first merge commit `166d602` was amended only to add this record).
+
+Why:
+
+- Both branches appended their entries at the old end of the work log, so Git could not interleave them automatically.
+- Preserving both entries keeps the work record complete and matches the append-only convention.
+
+Commands run and printed results:
+
+- `git merge origin/main --no-commit --no-ff`: `CONFLICT (content): Merge conflict in docs/work_log.md`.
+- `git diff --name-only --diff-filter=U`: `docs/work_log.md`.
+- Conflict resolution check: no `<<<<<<<`, `=======`, or `>>>>>>>` markers remained.
+- `git commit -m "Merge main into feature/create-rule-modules"`: created `166d602`; after adding this work-log entry, `git commit --amend --no-edit` created `def853e`.
+- `git push origin feature/create-rule-modules`: first `ddbe930..166d602  feature/create-rule-modules -> feature/create-rule-modules`, then the amended `166d602...def853e ... (forced update)`.
+- GitHub PR #2 status after the final push: `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`; `test` check `SUCCESS`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:27:21 CST`.
+- GitHub Actions check for `def853e`: https://github.com/mikufan12345/csci3100-project/actions/runs/46861065890/job/143390182072.
+- `bin/rspec`: `126 examples, 0 failures`; `Line coverage: 503 / 524 (95.99%)`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1200 steps (1200 passed)`, `0m39.124s`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:25:33 CST`.
+
+Checks skipped:
+
+- No additional local test run was performed after the SHA-only documentation amendment; tests had passed on the same tree as `166d602`.
+
+Commit SHA: `def853e`.
+Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
+
+Left undone: merge PR #2 into `main` and verify CI after the merge.

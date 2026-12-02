@@ -1,6 +1,24 @@
 <% content_for :title, @game_project.title %>
 <h1><%= @game_project.title %></h1>
 <% if current_user&.role == User::STUDIO_ADMIN %>
+  <h2>Rule modules</h2>
+  <% if @rule_module && @rule_module.errors.any? %>
+    <ul>
+      <% @rule_module.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with model: @rule_module || RuleModule.new,
+                url: game_project_rule_modules_path(@game_project),
+                data: { turbo: false } do |f| %>
+    <p>
+      <%= f.label :title, "Module title" %><br />
+      <%= f.text_field :title %>
+    </p>
+    <%= f.submit "Add module" %>
+  <% end %>
+
   <h2>Draft</h2>
   <%= form_with url: game_project_rulebook_versions_path(@game_project), scope: :rulebook_version, data: { turbo: false } do |f| %>
     <% if @draft && @draft.errors.any? %>
