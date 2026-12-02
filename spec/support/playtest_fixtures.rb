@@ -4,8 +4,11 @@
 # Examples that assign summary, severity, priority, or Escalation are expected
 # to fail until those columns and that model exist. Do not rescue those errors.
 module PlaytestFixtures
+  # Names are often shared by many examples. Reuse a leftover studio instead
+  # of failing the case-insensitive uniqueness validation when a previous
+  # example committed outside RSpec's transaction.
   def studio!(name = "Neon Dice Co.")
-    Studio.create!(name: name)
+    Studio.where("LOWER(name) = ?", name.downcase).first || Studio.create!(name: name)
   end
 
   def member!(studio, role, email)

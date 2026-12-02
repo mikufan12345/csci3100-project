@@ -8,7 +8,7 @@ RSpec.describe Studio, type: :model do
   end
 
   it "rejects a second studio whose name differs only by case" do
-    Studio.create!(name: "Neon Dice Co.")
+    studio!("Neon Dice Co.")
     duplicate = Studio.new(name: "neon dice co.")
     expect(duplicate).not_to be_valid
     expect {

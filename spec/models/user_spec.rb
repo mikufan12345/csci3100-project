@@ -12,7 +12,7 @@ RSpec.describe User, type: :model do
     end
 
     it "joins an existing studio as a playtester (case-insensitive)" do
-      Studio.create!(name: "Neon Dice Co.")
+      studio!("Neon Dice Co.")
       user = User.new(email: "late@example.com", password: "hunter22",
                       studio_name: "neon dice co.")
       user.save!
@@ -38,7 +38,7 @@ RSpec.describe User, type: :model do
     end
 
     it "requires a role" do
-      studio = Studio.create!(name: "Role Studio")
+      studio = studio!("Role Studio")
       user = User.new(email: "norole@example.com", password: "hunter22", studio: studio, role: nil)
       expect(user).not_to be_valid
     end
@@ -77,15 +77,18 @@ RSpec.describe User, type: :model do
         expect(user.studio.name).to eq(name)
         expect(Studio.where("LOWER(name) = ?", name.downcase).count).to eq(1)
       ensure
-        if name
-          User.where(email: user&.email).delete_all
-          Studio.where("LOWER(name) = ?", name.downcase).delete_all
-        end
+        # These rows are committed on a separate connection and are not
+        # covered by RSpec's transaction. Remove every possible row from
+        # this example so later examples never inherit it.
+        User.where(email: user&.email).delete_all if user&.email
+        Studio.where(<<~SQL, name: name.to_s.downcase).delete_all if name
+          LOWER(name) = :name OR LOWER(name) LIKE 'race table %'
+        SQL
       end
     end
 
     it "keeps a joining registrant as a playtester when they post an admin role" do
-      Studio.create!(name: "Neon Dice Co.")
+      studio!("Neon Dice Co.")
       user = User.new(email: "late@example.com", password: "hunter22",
                       studio_name: "Neon Dice Co.", role: User::STUDIO_ADMIN)
       user.save!

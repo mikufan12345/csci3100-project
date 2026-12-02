@@ -1281,3 +1281,42 @@ Pushed: yes.
 This note's own commit SHA is not known at the time it is written.
 
 Left undone: an Actions run for this push, Render deploy, and the course video.
+
+## 2026-12-02 — Fix PR #3 CI studio-name collisions
+
+Requested work: apply and push a fix for PR #3's failing CI caused by order-dependent studio-name collisions after the new case-insensitive uniqueness constraint.
+
+Files changed:
+
+- `spec/support/playtest_fixtures.rb`: `studio!` reuses an existing case-insensitive studio before creating one, so a committed leftover name no longer breaks every later example.
+- `spec/models/user_spec.rb`: spec-local studio setup uses `studio!`; the non-transactional race example cleans up all committed race-table studios as well as its own user/studio.
+- `spec/models/studio_spec.rb`: uniqueness setup uses `studio!` rather than direct `Studio.create!`.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- CI failed with 130 examples / 108 failures; every cascade failure came from `Studio.create!(name: "Neon Dice Co.")` raising `Name has already been taken`.
+- PR #3 introduced a case-insensitive unique studio-name index and a race spec on a separate PG connection. If a prior example committed a shared studio name outside RSpec's transaction, later examples with hardcoded names failed.
+- The fix removes the shared-name dependency and tightens cleanup without changing application behavior.
+
+Commands run and printed results:
+
+- GitHub Actions run `46858375957`: `test RSpec 130 examples, 108 failures`; first failures were `Validation failed: Name has already been taken`; PostgreSQL log showed `duplicate key value violates unique constraint "index_studios_on_lower_name"` for `race table 21903a30`.
+- `RAILS_ENV=test bin/rails db:test:prepare`: exit 0.
+- `bin/rspec --seed 1`: `130 examples, 0 failures`.
+- `bin/rspec --seed 42`: `130 examples, 0 failures`.
+- `bin/rspec --seed 1433`: `130 examples, 0 failures`.
+- `bin/rspec --seed 9999`: `130 examples, 0 failures`.
+- `bin/rspec --seed 20261202`: `130 examples, 0 failures`.
+- `bundle exec cucumber`: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:29:41 CST`.
+
+Checks skipped:
+
+- No GitHub Actions result exists for this new branch commit at the time of writing.
+
+Commit SHA: pending at the time this entry was written.
+Pushed: no.
+
+Left undone: commit and push this branch to PR #3; confirm the new Actions run passes.
