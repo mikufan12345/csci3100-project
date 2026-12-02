@@ -1186,3 +1186,32 @@ Checks skipped:
 - Render was not deployed.
 
 Left undone: open the pull request as `mosesmtwong`. After it exists, record its URL and the Actions run. Deploy and the course video remain undone.
+
+## 2026-12-02 — Restyle the playtesting screens
+
+Requested work: make the UI prettier. The pages were plain headings and form controls.
+
+Files changed:
+
+- `app/assets/stylesheets/playtest.css` (new): felt-green header, paper background, cards, game tiles, pills, and form controls.
+- `app/views/layouts/application.html.erb`: header, navigation, and flash messages. The course-demo sentence stays.
+- Game, feedback, escalation, rulebook, sign-up, and log-in views: the same labels, ids, and button text, placed in cards.
+
+Why:
+
+- The visible controls were unstyled Rails defaults. Labels and button names used by Cucumber were left unchanged.
+
+Commands run and printed results:
+
+- `bundle exec cucumber --format progress`: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `2m11.918s`.
+- Chrome headless on `http://127.0.0.1:3000`: signed in as `neon-admin@example.com`, opened Games, searched `Gloom`, opened Gloomhaven Remix, Feedback, Escalations, and a 390px-wide Games page. The header, cards, search, module rename, draft, public rulebook, and session form rendered.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 17:42:21 +08:00`.
+
+Checks skipped:
+
+- `bin/rspec` and `bundle exec rake test:all` were not run. The change is presentation. Cucumber still passed.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: push this restyle. The pull request is still unopened.

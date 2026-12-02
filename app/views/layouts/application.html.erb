@@ -11,16 +11,35 @@
   </head>
 
   <body>
-    <p>Course demonstration. Synthetic data only.</p>
-    <% if user_signed_in? %>
-      <% if [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) %>
-        <%= link_to "Feedback triage", feedbacks_path %>
+    <header class="topbar">
+      <%= link_to root_path, class: "brand" do %>
+        <span class="mark" aria-hidden="true"></span>
+        <span>
+          <strong>Tabletop playtesting</strong>
+          <span class="demo-banner">Course demonstration. Synthetic data only.</span>
+        </span>
       <% end %>
-      <% if current_user.role == User::STUDIO_ADMIN %>
-        <%= link_to "Escalations", escalations_path %>
+      <nav class="nav">
+        <% if user_signed_in? %>
+          <%= link_to "Games", root_path %>
+          <% if [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) %>
+            <%= link_to "Feedback triage", feedbacks_path %>
+          <% end %>
+          <% if current_user.role == User::STUDIO_ADMIN %>
+            <%= link_to "Escalations", escalations_path %>
+          <% end %>
+          <%= button_to "Sign out", destroy_user_session_path, method: :delete, data: { turbo: false } %>
+        <% end %>
+      </nav>
+    </header>
+    <main class="page">
+      <% if notice.present? %>
+        <p class="flash" role="status"><%= notice %></p>
       <% end %>
-      <%= button_to "Sign out", destroy_user_session_path, method: :delete, data: { turbo: false } %>
-    <% end %>
-    <%= yield %>
+      <% if alert.present? %>
+        <p class="flash flash-alert" role="alert"><%= alert %></p>
+      <% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>
