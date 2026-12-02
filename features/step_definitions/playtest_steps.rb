@@ -405,3 +405,22 @@ end
 Then("{int} escalations exist") do |count|
   assert_equal count, Escalation.count
 end
+
+When("{word} signs in and adds a module {string} to {string}") do |actor, title, game_title|
+  email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
+  login_as(user_named(email), scope: :user)
+  game = GameProject.find_by!(title: game_title)
+  post game_project_rule_modules_path(game), params: { rule_module: { title: title } }
+end
+
+Then("the game {string} lists the module {string}") do |game_title, module_title|
+  game = GameProject.find_by!(title: game_title)
+  assert game.rule_modules.pluck(:title).include?(module_title),
+         "expected #{game_title} to list #{module_title.inspect}"
+end
+
+Then("the game {string} does not list a module {string}") do |game_title, module_title|
+  game = GameProject.find_by!(title: game_title)
+  assert !game.rule_modules.pluck(:title).include?(module_title),
+         "expected #{game_title} not to list #{module_title.inspect}"
+end
