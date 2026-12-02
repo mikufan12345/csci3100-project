@@ -1153,3 +1153,11 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: push this commit and record its Actions URL; deploy and verify `/up` on Render; record the 2–3 minute video from that deployed commit. `config/master.key` remains in history before `fd05dea`. Cross-table triggers stay declined.
+
+## 2026-12-02 — Record the gap-fill SHA
+
+The entry above was written before its commit existed. The commit is `08c62e7`, message `feat: fill the remaining specification gaps`. `README.md` now names that SHA. Pushed: no.
+
+No tests were run for this line. The suite result remains the `bundle exec rake test:all` output in the entry above.
+
+Left undone: the same items as that entry. This follow-up was not pushed, so `08c62e7` still has no Actions URL.

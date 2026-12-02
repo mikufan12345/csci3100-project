@@ -88,7 +88,7 @@ Each studio seed includes one game, two modules, one public version that include
 - Repository: https://github.com/mikufan12345/csci3100-project
 - Last pushed commit with a recorded Actions run: `9fd01b1`
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
-- The gap-fill changes in this README are not `9fd01b1`. After they are committed, `git rev-parse HEAD` is the local SHA. That commit has no Actions URL until it is pushed. This file does not invent that URL.
+- Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`). It is local and has not been pushed, so it has no Actions URL.
 - Deployed URL: none recorded.
 
 ## TDD example
