@@ -1465,3 +1465,37 @@ Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
 Left undone: commit, push, and confirm PR #3's CI runs.
+
+## 2026-12-02 — Fix PR #3 CI blank-title spec after merge
+
+Requested work: fix the single RSpec failure in the first CI run after merging `main` into PR #3.
+
+Files changed:
+
+- `spec/requests/game_projects_spec.rb`: blank-title create example now asserts that the POST does not increase the studio's game count instead of asserting the studio has no games at all.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- CI `46863557403` failed with `134 examples, 1 failure`: `game project permissions rejects a blank title` expected `neon.game_projects` to be empty, but an order-dependent leftover game existed.
+- The business rule is that the rejected POST creates no game; it does not require the studio to be empty.
+
+Commands run and printed results:
+
+- `gh run view 46863557403 --log`: `134 examples, 1 failure`, failed example `spec/requests/game_projects_spec.rb:25`.
+- `bin/rspec --seed 1`: `134 examples, 0 failures`.
+- `bin/rspec --seed 42`: `134 examples, 0 failures`.
+- `bin/rspec --seed 1337`: `134 examples, 0 failures`.
+- `bin/rspec --seed 9999`: `134 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:47:30 CST`.
+
+Checks skipped:
+
+- No GitHub Actions result exists for this commit yet.
+
+Commit SHA: pending at the time this entry was written.
+Pushed: no.
+
+Left undone: push and confirm PR #3 CI passes.

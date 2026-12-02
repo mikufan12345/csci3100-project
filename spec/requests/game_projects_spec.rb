@@ -24,9 +24,12 @@ RSpec.describe "game project permissions", type: :request do
 
   it "rejects a blank title" do
     sign_in alice
-    post game_projects_path, params: { game_project: { title: "" } }
+
+    expect {
+      post game_projects_path, params: { game_project: { title: "" } }
+    }.not_to change { neon.game_projects.count }
+
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(neon.game_projects).to be_empty
   end
 
   it "keeps the saved title visible when a rename is blank" do
