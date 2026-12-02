@@ -1,4 +1,6 @@
 class RuleModulesController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def create
@@ -6,12 +8,12 @@ class RuleModulesController < ApplicationController
     return if game.nil?
     return unless authorize_role!(User::STUDIO_ADMIN)
 
-    @module = game.rule_modules.new(module_params)
-    if @module.save
+    @new_module = game.rule_modules.new(module_params)
+    if @new_module.save
       redirect_to game_project_path(game)
     else
-      @game_project = game
-      prepare_game_page(game)
+      game.rule_modules.reset
+      load_game_page(game)
       render "game_projects/show", status: :unprocessable_entity
     end
   end
@@ -21,12 +23,11 @@ class RuleModulesController < ApplicationController
     return if game.nil?
     return unless authorize_role!(User::STUDIO_ADMIN)
 
-    @module = game.rule_modules.find(params[:id])
-    if @module.update(module_params)
+    @rename_module = game.rule_modules.find(params[:id])
+    if @rename_module.update(module_params)
       redirect_to game_project_path(game)
     else
-      @game_project = game
-      prepare_game_page(game)
+      load_game_page(game)
       render "game_projects/show", status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordNotFound
@@ -37,10 +38,5 @@ class RuleModulesController < ApplicationController
 
   def module_params
     params.require(:rule_module).permit(:title)
-  end
-
-  def prepare_game_page(game)
-    @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
-    @own_feedback = []
   end
 end

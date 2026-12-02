@@ -28,4 +28,16 @@ RSpec.describe "game project permissions", type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(neon.game_projects).to be_empty
   end
+
+  it "keeps the saved title visible when a rename is blank" do
+    sign_in alice
+    game = game!(neon, "Gloomhaven Remix")
+
+    patch game_project_path(game), params: { game_project: { title: "" } }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("<h1>Gloomhaven Remix</h1>")
+    expect(response.body).to include("<title>Gloomhaven Remix — course demonstration</title>")
+    expect(game.reload.title).to eq("Gloomhaven Remix")
+  end
 end

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Tabletop playtesting — course demonstration</title>
+    <title><%= content_for(:title).presence || "Tabletop playtesting" %> — course demonstration</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>

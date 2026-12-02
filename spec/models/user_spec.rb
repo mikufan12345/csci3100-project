@@ -43,6 +43,47 @@ RSpec.describe User, type: :model do
       expect(user).not_to be_valid
     end
 
+    # The competing insert commits on its own connection. The fixture
+    # transaction would hide that row from the rescue lookup.
+    describe "when two signups insert the same studio" do
+      self.use_transactional_tests = false
+
+      it "joins the studio when another signup wins the insert after the lookup" do
+        name = nil
+        user = nil
+        expect(User.connection.open_transactions).to eq(0)
+
+        name = "Race Table #{SecureRandom.hex(4)}"
+        user = User.new(email: "race-#{SecureRandom.hex(4)}@example.com",
+                        password: "hunter22", studio_name: name)
+        lookups = 0
+        callback = lambda do |_event, _start, _finish, _id, payload|
+          sql = payload[:sql].to_s
+          next unless sql.match?(/select/i) && sql.match?(/studios/i) && sql.match?(/lower/i)
+
+          lookups += 1
+          next unless lookups == 2
+
+          # A pool connection is enlisted in the signup transaction, so its
+          # insert would roll back with the unique-violation savepoint.
+          insert_committed_studio(name)
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+          expect(user.save).to eq(true)
+        end
+
+        expect(user.role).to eq(User::PLAYTESTER)
+        expect(user.studio.name).to eq(name)
+        expect(Studio.where("LOWER(name) = ?", name.downcase).count).to eq(1)
+      ensure
+        if name
+          User.where(email: user&.email).delete_all
+          Studio.where("LOWER(name) = ?", name.downcase).delete_all
+        end
+      end
+    end
+
     it "keeps a joining registrant as a playtester when they post an admin role" do
       Studio.create!(name: "Neon Dice Co.")
       user = User.new(email: "late@example.com", password: "hunter22",
@@ -51,5 +92,26 @@ RSpec.describe User, type: :model do
       expect(user.role).to eq(User::PLAYTESTER)
       expect(user.studio.name).to eq("Neon Dice Co.")
     end
+  end
+
+  def insert_committed_studio(name)
+    pg = PG.connect(**test_pg_config)
+    pg.exec_params(
+      "INSERT INTO studios (name, created_at, updated_at) VALUES ($1, NOW(), NOW())",
+      [name]
+    )
+  ensure
+    pg&.close
+  end
+
+  def test_pg_config
+    hash = ActiveRecord::Base.connection_db_config.configuration_hash
+    {
+      host: hash[:host].presence || "localhost",
+      dbname: hash[:database],
+      user: hash[:username],
+      password: hash[:password],
+      port: hash[:port]
+    }.compact
   end
 end

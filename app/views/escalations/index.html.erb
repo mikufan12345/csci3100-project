@@ -31,7 +31,7 @@
             <td><span class="pill pill-<%= escalation.severity_name %>"><%= escalation.severity_name %></span></td>
             <td><%= escalation.rule_module.game_project.title %></td>
             <td><span class="pill pill-<%= escalation.priority == Escalation::PRIORITY_ESCALATED ? "escalated" : "normal" %>"><%= escalation.priority == Escalation::PRIORITY_ESCALATED ? "escalated" : "normal" %></span></td>
-            <td><%= escalation.distinct_playtester_count %></td>
+            <td><%= @playtester_counts.fetch([escalation.rule_module_id, escalation.severity], 0) %></td>
           </tr>
         <% end %>
       </table>

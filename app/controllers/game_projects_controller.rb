@@ -1,4 +1,5 @@
 class GameProjectsController < ApplicationController
+  include GamePage
   # StudioIsolationEnforcer comes in via ApplicationController:
   # @studio is already resolved before each action.
   # Guests are redirected to the sign-in page for every page but the public index.
@@ -52,19 +53,6 @@ class GameProjectsController < ApplicationController
   end
 
   private
-
-  def load_game_page(game)
-    @game_project = game
-    @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
-    if @public_version
-      @session = current_user.playtest_sessions.where(rulebook_version: @public_version).order(:id).last
-      @feedback = @session.feedbacks.build if @session
-    end
-    @own_feedback = Feedback.joins(playtest_session: :rulebook_version)
-                           .where(playtest_sessions: { user_id: current_user.id })
-                           .where(rulebook_versions: { game_project_id: game.id })
-                           .order(id: :desc)
-  end
 
   # The search box on the games page: a case-insensitive title filter that
   # can only ever see the signed-in studio's games.

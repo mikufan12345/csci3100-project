@@ -1,6 +1,7 @@
-<% content_for :title, @game_project.title %>
+<% heading = @game_project.title_in_database.presence || @game_project.title %>
+<% content_for :title, heading %>
 <div class="page-head">
-  <h1><%= @game_project.title %></h1>
+  <h1><%= heading %></h1>
 </div>
 
 <% if current_user&.role == User::STUDIO_ADMIN %>
@@ -24,9 +25,9 @@
 
   <section class="card">
     <h2>Modules</h2>
-    <% if @module&.errors&.any? %>
+    <% if @new_module&.errors&.any? %>
       <ul class="errors">
-        <% @module.errors.full_messages.each do |message| %>
+        <% @new_module.errors.full_messages.each do |message| %>
           <li><%= message %></li>
         <% end %>
       </ul>
@@ -34,19 +35,27 @@
     <%= form_with url: game_project_rule_modules_path(@game_project), scope: :rule_module, data: { turbo: false } do |f| %>
       <div class="field">
         <%= f.label :title, "Module title", for: "new_module_title" %>
-        <%= f.text_field :title, id: "new_module_title" %>
+        <%= f.text_field :title, id: "new_module_title", value: @new_module&.title %>
       </div>
       <%= f.submit "Add module" %>
     <% end %>
     <div class="module-list">
-      <% @game_project.rule_modules.order(:title).each do |rule_module| %>
+      <% @game_project.rule_modules.order(:title).each do |stored| %>
+        <% rule_module = (@rename_module&.id == stored.id) ? @rename_module : stored %>
         <div class="module-card">
-          <%= form_with model: rule_module, url: game_project_rule_module_path(@game_project, rule_module), method: :patch, data: { turbo: false } do |f| %>
+          <% if rule_module.errors.any? %>
+            <ul class="errors">
+              <% rule_module.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          <% end %>
+          <%= form_with model: rule_module, url: game_project_rule_module_path(@game_project, stored), method: :patch, data: { turbo: false } do |f| %>
             <div class="field">
-              <%= f.label :title, "Name for #{rule_module.title}", for: "rename_module_#{rule_module.id}" %>
-              <%= f.text_field :title, id: "rename_module_#{rule_module.id}" %>
+              <%= f.label :title, "Name for #{stored.title}", for: "rename_module_#{stored.id}" %>
+              <%= f.text_field :title, id: "rename_module_#{stored.id}" %>
             </div>
-            <%= f.submit "Rename #{rule_module.title}", class: "button-quiet" %>
+            <%= f.submit "Rename #{stored.title}", class: "button-quiet" %>
           <% end %>
         </div>
       <% end %>

@@ -23,6 +23,31 @@ RSpec.describe "escalation report", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "counts playtesters for every row in one grouped query" do
+    combat = mod!(game, "Combat")
+    magic = mod!(game, "Magic")
+    Escalation.create!(rule_module: combat, severity: 2)
+    Escalation.create!(rule_module: magic, severity: 1)
+    frank = member!(neon, User::PLAYTESTER, "frank@example.com")
+    public_version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+    feedback!(session!(alice, public_version), combat, comments: "Alice on combat.", severity: 2)
+    feedback!(session!(frank, public_version), combat, comments: "Frank on combat.", severity: 2)
+
+    queries = []
+    callback = lambda do |_event, _start, _finish, _id, payload|
+      queries << payload[:sql].to_s
+    end
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      get "/escalations"
+    end
+
+    count_queries = queries.select { |sql| sql.match?(/count/i) && sql.match?(/user_id/i) && sql.match?(/feedbacks/i) }
+    expect(count_queries.size).to eq(1)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("<td>2</td>")
+    expect(response.body).to include("<td>0</td>")
+  end
+
   it "accepts an in-studio game filter and rejects a non-numeric id" do
     get "/escalations", params: { game_project_id: game.id }
     expect(response).to have_http_status(:ok)

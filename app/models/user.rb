@@ -44,7 +44,8 @@ class User < ApplicationRecord
       self.role = User::PLAYTESTER # no self-promotion into existing studios
     else
       begin
-        self.studio = Studio.create!(name: name)
+        # Savepoint: a unique violation must not abort the signup transaction.
+        self.studio = Studio.transaction(requires_new: true) { Studio.create!(name: name) }
         self.role = User::STUDIO_ADMIN # first user founds the studio
       rescue ActiveRecord::RecordNotUnique
         self.studio = Studio.where("LOWER(name) = ?", name.downcase).first!

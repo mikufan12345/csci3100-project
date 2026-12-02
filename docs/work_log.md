@@ -1215,3 +1215,45 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: push this restyle. The pull request is still unopened.
+
+## 2026-12-02 — Fix the review on pull request 3
+
+Requested work: read the review comment on the manually opened pull request and fix it. The comment is https://github.com/mikufan12345/csci3100-project/pull/3#issuecomment-7341550989 by mikufan12345.
+
+The earlier restyle entry above was true when it was written. It is now stale. The restyle commit is `4774730` (`4774730bcdcfddb1aae4e80e51a139695b0cbf05`) and was pushed as `b0f5a0c..4774730`. Pull request 3 is https://github.com/mikufan12345/csci3100-project/pull/3. This entry does not rewrite that paragraph.
+
+Files changed:
+
+- `app/models/user.rb`: the new-studio insert runs in `Studio.transaction(requires_new: true)` so a unique violation does not abort the signup transaction. The `RecordNotUnique` rescue still joins the existing studio as a playtester.
+- `app/controllers/concerns/game_page.rb` (new): shared `load_game_page` for the game screen and for 422 re-renders.
+- `app/controllers/game_projects_controller.rb`: uses that helper.
+- `app/controllers/rule_modules_controller.rb`: a failed create resets the association and reloads the page. A failed rename keeps the invalid title on that module only. Labels and buttons stay on the saved title.
+- `app/controllers/escalations_controller.rb` and `app/views/escalations/index.html.erb`: one grouped playtester count, looked up by module and severity. A missing pair shows 0. `Escalation#distinct_playtester_count` stays.
+- `app/views/game_projects/show.html.erb` and `app/views/layouts/application.html.erb`: a blank rename keeps the saved game name in the heading and the document title.
+- `spec/models/user_spec.rb`, `spec/requests/rule_modules_spec.rb` (new), `spec/requests/escalations_spec.rb`, `spec/requests/game_projects_spec.rb`.
+
+Why:
+
+- On PostgreSQL a unique violation inside the signup transaction aborted the transaction, so the re-find could not see the studio that won the race.
+- A failed module create or rename dropped the session and feedback, and a failed rename put the error on the add form.
+- The escalation index called the count method once per row.
+- A blank game title cleared the heading. The layout ignored `content_for :title`.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/models/user_spec.rb:51 spec/requests/rule_modules_spec.rb:38 --format documentation`: `2 examples, 0 failures`.
+- `bundle exec rake test:all` exit 0. RSpec: `Finished in 5.04 seconds (files took 11.32 seconds to load)`, `130 examples, 0 failures`. Cucumber: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `1m16.248s`. Gate: `Combined app/ coverage 549 / 567 (96.83%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 18:07:17 +08:00`.
+
+The RSpec-only line `568 / 594 (95.62%)` and the Cucumber-only line `549 / 567 (96.82%)` printed during that same rake run. They are not the gate number.
+
+Checks skipped:
+
+- No graphical browser. Request specs checked the 422 HTML, and Cucumber drove the pages.
+- No reply was posted on the pull request.
+- No Actions URL. These edits are not committed, so CI has not run for them.
+
+Commit SHA: none at the time this entry was written. HEAD is still `4774730`.
+Pushed: no.
+
+Left undone: commit and push this review fix. Render deploy and the course video remain undone.
