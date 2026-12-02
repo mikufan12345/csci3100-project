@@ -439,3 +439,32 @@ end
 Then("{int} escalations exist") do |count|
   assert_equal count, Escalation.count
 end
+
+When("{word} signs in and submits a module {string} on {string}'s page") do |actor, title, game_title|
+  email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
+  login_as(user_named(email), scope: :user)
+  game = GameProject.find_by!(title: game_title)
+  visit game_project_path(game)
+  fill_in "Module title", with: title
+  click_on "Add module"
+end
+
+When("{word} signs in and adds a module {string} to {string}") do |actor, title, game_title|
+  email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
+  login_as(user_named(email), scope: :user)
+  game = GameProject.find_by!(title: game_title)
+  page.driver.post game_project_rule_modules_path(game), rule_module: { title: title }
+  visit game_project_path(game) if page.status_code == 302
+end
+
+Then("the game {string} lists the module {string}") do |game_title, module_title|
+  game = GameProject.find_by!(title: game_title)
+  assert game.rule_modules.pluck(:title).include?(module_title),
+         "expected #{game_title} to list #{module_title.inspect}"
+end
+
+Then("the game {string} does not list a module {string}") do |game_title, module_title|
+  game = GameProject.find_by!(title: game_title)
+  assert !game.rule_modules.pluck(:title).include?(module_title),
+         "expected #{game_title} not to list #{module_title.inspect}"
+end

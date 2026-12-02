@@ -1314,9 +1314,154 @@ Commands run and printed results:
 
 Checks skipped:
 
-- No GitHub Actions result exists for this new branch commit at the time of writing.
+- No GitHub Actions result was registered for `ec2a5fa` while PR #3 was conflicting with `main`.
+
+Commit SHA: `ec2a5fa` (agent-authored cherry-pick onto PR #3).
+Pushed: yes (`origin/fill-specification-gaps`, PR #3).
+
+Left undone: resolve PR #3's conflicts with the merged `main` and confirm the new Actions run passes.
+
+## 2026-12-02 — Code review fixes for rule module creation
+
+Requested work: apply the four findings from the code review of `feature/create-rule-modules` in a single local commit without pushing.
+
+Files changed:
+
+- `app/controllers/rule_modules_controller.rb`: reset `game.rule_modules` and populate `@session` / `@feedback` when `@public_version` exists on 422 re-render.
+- `features/create_rule_modules.feature`, `features/step_definitions/playtest_steps.rb`: drive the HTML form (`Module title` / `Add module`) in the admin create and blank-title Cucumber scenarios and assert `"Title can't be blank"` on 422.
+- `spec/requests/rule_modules_spec.rb`: assert the 422 error message body and add an unauthenticated redirect example.
+- `docs/work_log.md`: update `62faee2` commit/push status and record this review-fix slice.
+
+Why:
+
+- Ensure the Cucumber suite exercises the actual UI form and error rendering, keep `game.rule_modules` and `@session`/`@feedback` consistent on 422 re-renders, cover unauthenticated requests in RSpec, and keep the work log accurate.
+
+Commands run and printed results:
+
+- Verification was retried locally on 2026-12-02 against this branch head: `bin/rspec`: `122 examples, 0 failures`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1200 steps (1200 passed)`, 0m38.968s.
+
+Checks skipped:
+
+- CI has not been checked for this commit.
+
+Commit SHA: `c78da4b`.
+Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
+
+Left undone: CI verification remains for this commit.
+
+## 2026-12-02 — Home link in the shared navigation
+
+Requested work: make the home page button appear in the subtabs so navigation is easier.
+
+Files changed:
+
+- `spec/requests/navigation_spec.rb` (new): red request examples for a Games link in the shared layout for playtester, arbiter and admin, and no such link for a signed-out visitor.
+- `app/views/layouts/application.html.erb`: added `link_to "Games", root_path` alongside the existing Feedback triage / Escalations / Sign out tabs for signed-in users.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The signed-in header already showed "Feedback triage", "Escalations" and "Sign out" but offered no link back to the games home page.
+- Putting the link in the shared layout makes it available on every page (including all subtab pages) without duplicating markup into each view.
+
+Commands run and printed results:
+
+- Initial `bin/rspec spec/requests/navigation_spec.rb` could not boot: `PG::ConnectionBad: connection to server at "127.0.0.1", port 5432 failed: Connection refused`.
+- `service postgresql start` failed with `install: cannot change owner and permissions of '/var/run/postgresql': No such file or directory`; `sudo` and `runuser` were unavailable without a password, so a temporary local cluster was started in `/tmp/pgdata` (socket `/tmp/pgsocket`, port 5432) with UTF-8 encoding.
+- `bin/rails db:prepare`: `Created database 'csci3100_project_development'`, `Created database 'csci3100_project_test'`.
+- Red `bin/rspec spec/requests/navigation_spec.rb`: `4 examples, 3 failures` (the playtester example initially used `/feedbacks`, which correctly returns 403; it was changed to `root_path` while the link was still absent).
+- Green `bin/rspec spec/requests/navigation_spec.rb`: `4 examples, 0 failures`.
+- `bin/rspec`: `117 examples, 0 failures`.
+- `bundle exec cucumber`: `70 scenarios (70 passed)`, `1159 steps (1159 passed)`, 0m36.917s.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 16:55:08 CST`.
+
+Checks skipped:
+
+- Red commit verification was not rerun as a separate command after changing the playtester example's path; the three other failures had already shown the link was absent.
+- CI has not been checked for these commits; the local suites are green.
+
+Commit SHA: red `bf0c675e141ba58cb31b1cf2e1f9aec6b829c3fd`, green `ee88942ba50a229b33f7e1e1f83f721d2d8adc88`.
+Pushed: yes (`origin/feature/navigation-home-link`, PR #1).
+
+Left undone: CI verification remains for these commits.
+
+## 2026-12-02 — Resolve PR #2 merge conflict
+
+Requested work: resolve the `docs/work_log.md` conflict on PR #2 after PR #1 was merged into `main`.
+
+Files changed:
+
+- `docs/work_log.md`: kept both PR #1's navigation entry and PR #2's two rule-module entries in the append-only log; no historical entry was rewritten.
+- `app/views/layouts/application.html.erb` and `spec/requests/navigation_spec.rb`: brought in unchanged from `main` as part of the merge.
+- Final merge commit: `def853e` (the first merge commit `166d602` was amended only to add this record).
+
+Why:
+
+- Both branches appended their entries at the old end of the work log, so Git could not interleave them automatically.
+- Preserving both entries keeps the work record complete and matches the append-only convention.
+
+Commands run and printed results:
+
+- `git merge origin/main --no-commit --no-ff`: `CONFLICT (content): Merge conflict in docs/work_log.md`.
+- `git diff --name-only --diff-filter=U`: `docs/work_log.md`.
+- Conflict resolution check: no `<<<<<<<`, `=======`, or `>>>>>>>` markers remained.
+- `git commit -m "Merge main into feature/create-rule-modules"`: created `166d602`; after adding this work-log entry, `git commit --amend --no-edit` created `def853e`.
+- `git push origin feature/create-rule-modules`: first `ddbe930..166d602  feature/create-rule-modules -> feature/create-rule-modules`, then the amended `166d602...def853e ... (forced update)`.
+- GitHub PR #2 status after the final push: `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`; `test` check `SUCCESS`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:27:21 CST`.
+- GitHub Actions check for `def853e`: https://github.com/mikufan12345/csci3100-project/actions/runs/46861065890/job/143390182072.
+- `bin/rspec`: `126 examples, 0 failures`; `Line coverage: 503 / 524 (95.99%)`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1200 steps (1200 passed)`, `0m39.124s`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:25:33 CST`.
+
+Checks skipped:
+
+- No additional local test run was performed after the SHA-only documentation amendment; tests had passed on the same tree as `166d602`.
+
+Commit SHA: `def853e`.
+Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
+
+Left undone: merge PR #2 into `main` and verify CI after the merge.
+
+## 2026-12-02 — Resolve PR #3 conflicts with merged main
+
+Requested work: merge the latest `main` (which now contains PR #1 and PR #2) into PR #3 and resolve the conflicts so GitHub can run PR checks again.
+
+Files changed:
+
+- `app/controllers/rule_modules_controller.rb`: kept PR #3's version with `GamePage`, module rename action, and `load_game_page` 422 re-render.
+- `app/views/game_projects/show.html.erb`: kept PR #3's restyled page with game rename, module add/rename, publish deprecation/replacement controls, and own-feedback list.
+- `app/views/layouts/application.html.erb`: kept PR #3's header with the course-demonstration label and consolidated nav, including the Games home link from PR #1.
+- `config/routes.rb`: kept PR #3's game `update` and nested module `create`/`update` routes.
+- `spec/requests/rule_modules_spec.rb`: kept PR #3's request specs for create, rename, permissions, and failed-write page contents.
+- `docs/work_log.md`: preserved PR #3 entries and merged-in PR #2 entries; corrected the collision-fix SHA/push status and removed an orphaned fragment.
+- Added already-merged `features/create_rule_modules.feature`, `spec/requests/navigation_spec.rb`, and step-definition changes from `main`.
+
+Why:
+
+- PR #3 was marked `CONFLICTING` / `DIRTY`, so GitHub could not build the PR merge ref and reported no checks.
+- The conflicts were caused by PR #1 (navigation/work log) and PR #2 (module creation) merging into `main` after PR #3 had branched.
+- PR #3's versions supersede PR #2's simpler module-creation code, so the resolution keeps PR #3's richer implementation while preserving all historical work-log entries.
+
+Commands run and printed results:
+
+- `git fetch origin --prune`: updated `main` from `e23bb3e` to `66c2205`.
+- `git merge origin/main --no-edit`: conflicts in `app/controllers/rule_modules_controller.rb`, `app/views/game_projects/show.html.erb`, `app/views/layouts/application.html.erb`, `config/routes.rb`, `docs/work_log.md`, and `spec/requests/rule_modules_spec.rb`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:38:10 CST`.
+
+Checks run after resolving the behavioral conflict:
+
+- `bin/rspec`: `134 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- PR #1's signed-out navigation example was narrowed to reject the signed-in "Games" tab; PR #3's branded header link to the public landing page remains intact.
+
+Checks skipped:
+
+- No GitHub Actions result exists for this merge commit yet.
 
 Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
-Left undone: commit and push this branch to PR #3; confirm the new Actions run passes.
+Left undone: commit, push, and confirm PR #3's CI runs.
