@@ -1257,3 +1257,27 @@ Commit SHA: none at the time this entry was written. HEAD is still `4774730`.
 Pushed: no.
 
 Left undone: commit and push this review fix. Render deploy and the course video remain undone.
+
+## 2026-12-02 — Record the review-fix commit
+
+Requested work: commit and push the review fixes from the entry above.
+
+Files changed: `docs/work_log.md` only. The code commit is the one named below.
+
+Commands run and printed results:
+
+- `git commit`: `be74e6c89c1834c45e24f2160ad8f6bb55e7604b`, subject `fix: address the review on the gap-fill pull request`.
+- `git push origin fill-specification-gaps`: `4774730..be74e6c  fill-specification-gaps -> fill-specification-gaps`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 18:09:47 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this note. The suite result is in the entry above.
+- No Actions URL yet.
+
+Commit SHA of the review fix: `be74e6c89c1834c45e24f2160ad8f6bb55e7604b`.
+Pushed: yes.
+
+This note's own commit SHA is not known at the time it is written.
+
+Left undone: an Actions run for this push, Render deploy, and the course video.
