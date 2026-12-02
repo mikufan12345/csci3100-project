@@ -25,6 +25,13 @@ RSpec.describe RulebookVersion, type: :model do
     expect(version.errors[:summary]).not_to be_empty
   end
 
+  it "rejects a repeated version number on the same game" do
+    version!(game, number: 1, status: 0)
+    duplicate = RulebookVersion.new(game_project: game, version_number: 1, status: 0, summary: "Another draft.")
+    expect(duplicate).not_to be_valid
+    expect(duplicate.errors[:version_number]).not_to be_empty
+  end
+
   it "does not change a summary after the version leaves draft" do
     version = RulebookVersion.create!(
       game_project: game,

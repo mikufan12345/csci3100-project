@@ -1,24 +1,111 @@
-# README
+# Tabletop Game Playtesting Platform
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Team: Tsang Chi Kiu, Wong Mo Tien.
 
-Things you may want to cover:
+CSCI3100 Option F. Studios are the tenants. Each studio has playtesters, rules arbiters, and a studio admin. The product does not take payments, does not gamble, and does not connect to CUHK systems. Demo data is synthetic. Every page is labeled “Course demonstration. Synthetic data only.”
 
-* Ruby version
+Repository: https://github.com/mikufan12345/csci3100-project
 
-* System dependencies
+The build specification is `docs/refined_proposal.md`.
 
-* Configuration
+## Features implemented
 
-* Database creation
+- Accounts. The first person to register a studio name is its admin. A later registration of that name, ignoring case, joins as a playtester and cannot self-assign a higher role. An admin can switch another member of the same studio between playtester and arbiter, and cannot change their own role.
+- Story 1. An admin creates a game, adds and renames modules, saves a draft rulebook, and publishes it. Publishing can deprecate a module and name its replacement. A game has at most one public version. The previous public version is archived in the same transaction.
+- Story 2. A playtester reads the studio’s public rulebook, logs a session, and submits feedback. The game page links each playtester only to their own feedback.
+- Story 3. An admin or arbiter lists and filters the studio’s feedback and can set status to valid bug or working as intended while that version is still public.
+- Business Rule 1. Feedback is stored only when the session has at least 30 minutes and at least 2 scenarios. A shorter session can still be saved. After feedback exists, playtime and scenario count stay frozen. Comments cannot be edited after submission.
+- Business Rule 2. When a publish deprecates a module or sets its replacement, eligible feedback on that module in older versions is stamped `re_evaluation` inside the publish transaction, before the previous public version is archived. Eligible statuses are unreviewed and valid bug.
+- Business Rule 3. Three distinct playtesters reporting the same module at the same severity create one escalation with priority escalated. A later distinct playtester joins that escalation. Archived feedback counts toward the three users and is not rewritten. The escalation report shows the distinct-playtester count, including those archived rows.
+- Business Rule 4. Feedback on an archived version is read-only for every role. The Business Rule 2 stamp is the exception, and it runs before the archive is committed.
+- Tenancy. Queries stay inside the signed-in user’s studio. Another studio’s id returns 404. A forbidden in-studio action returns 403.
+- Title search on the studio’s games.
 
-* Database initialization
+## Known limitations
 
-* How to run the test suite
+- `config/master.key` is not in the current tree. It remains in history before `fd05dea`. That history was not rewritten.
+- No deployed URL is recorded. `render.yaml` names the web service `csci3100-playtest`, sets `WEB_CONCURRENCY` to `1`, and expects `SECRET_KEY_BASE` from the Render dashboard. This tree has not been deployed, and `/up` has not been checked on Render.
+- The 2–3 minute course video is not in this repository and was not recorded for this tree.
+- The schema enforces the rules `schema.rb` can reload: a case-insensitive unique studio name, a unique game-and-version-number pair, check constraints on role, status, severity, and priority, non-null columns, and `escalations.priority` defaulting to 1. Cross-table triggers were not added. `db:schema:load` cannot recreate plpgsql triggers from `schema.rb`. Rules that span tables stay in the models and services.
+- The Business Rule 1 green commit `33179ca` has no GitHub Actions run of its own. See the submission record below.
 
-* Services (job queues, cache servers, search engines, etc.)
+## Versions and setup
 
-* Deployment instructions
+- Ruby 3.3.8 (`.ruby-version`)
+- Rails 7.1.6
+- PostgreSQL 16
 
-* ...
+On Windows, put Ruby 3.3 ahead of any older Ruby on `PATH`. `config/database.yml` uses `host: localhost`. CI sets `DATABASE_URL` and does not depend on that host line.
+
+```
+bin/rails db:prepare
+bin/rails db:seed
+bin/dev
+```
+
+`bin/rails s` starts the server without the Procfile dev process.
+
+## Tests
+
+```
+bin/rspec
+bundle exec cucumber
+bundle exec rake test:all
+```
+
+`bundle exec rake test:all` on this tree, on 2026-12-02, printed:
+
+- RSpec: 122 examples, 0 failures
+- Cucumber: 80 scenarios (80 passed), 1270 steps (1270 passed), 1m48.485s
+- Combined app/ coverage 534 / 558 (95.70%)
+
+That run is local. It is not a GitHub Actions run.
+
+To reproduce the Business Rule 1 example:
+
+```
+bin/rspec spec/models/feedback_spec.rb
+bundle exec cucumber features/session_validation.feature
+```
+
+## Demo accounts
+
+The password for every account is `PlaytestDemo!2026`. These are course demo logins.
+
+| Email | Studio | Role |
+|---|---|---|
+| neon-admin@example.com | Neon Dice Co. | studio admin |
+| neon-play@example.com | Neon Dice Co. | playtester |
+| neon-arbiter@example.com | Neon Dice Co. | arbiter |
+| dragon-admin@example.com | Dragon's Lair Designs | studio admin |
+| dragon-play@example.com | Dragon's Lair Designs | playtester |
+| dragon-arbiter@example.com | Dragon's Lair Designs | arbiter |
+
+Each studio seed includes one game, two modules, one public version that includes both modules, and no feedback. Feedback in a demo is created through the UI.
+
+## Submission record
+
+- Repository: https://github.com/mikufan12345/csci3100-project
+- Last pushed commit with a recorded Actions run: `9fd01b1`
+- CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
+- The gap-fill changes in this README are not `9fd01b1`. After they are committed, `git rev-parse HEAD` is the local SHA. That commit has no Actions URL until it is pushed. This file does not invent that URL.
+- Deployed URL: none recorded.
+
+## TDD example
+
+Story 2’s feedback submit is gated by Business Rule 1.
+
+- Red commit `803628e` adds `features/session_validation.feature` and the RSpec examples. The Actions run failed: https://github.com/mikufan12345/csci3100-project/actions/runs/45581944017
+- Green commit `33179ca` adds the validation. It is on `origin/main`. No Actions run uses `33179ca` as its head. The later green run for `9fd01b1`, linked above, contains it.
+
+## Reused material
+
+- Rails application template
+- Devise
+- Cucumber
+- RSpec
+- SimpleCov
+
+## AI tools
+
+The 2026-12-02 gap slice — the admin screens, schema constraints, course-demo label, and this README — was written with Grok Build (xAI). This file does not invent a tool list for earlier commits.

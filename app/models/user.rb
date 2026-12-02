@@ -43,8 +43,13 @@ class User < ApplicationRecord
       self.studio = existing
       self.role = User::PLAYTESTER # no self-promotion into existing studios
     else
-      self.studio = Studio.create!(name: name)
-      self.role = User::STUDIO_ADMIN # first user founds the studio
+      begin
+        self.studio = Studio.create!(name: name)
+        self.role = User::STUDIO_ADMIN # first user founds the studio
+      rescue ActiveRecord::RecordNotUnique
+        self.studio = Studio.where("LOWER(name) = ?", name.downcase).first!
+        self.role = User::PLAYTESTER
+      end
     end
   end
 end

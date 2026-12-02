@@ -85,6 +85,8 @@ Feature: Priority escalation
     And the feedback "Helen on the old book." has priority normal
     And the feedback "Helen on the old book." is not linked to an escalation
     And the comments on "Helen on the old book." are "Helen on the old book."
+    When "alice@example.com" opens the escalation report
+    Then the report lists 3 playtesters for the "Combat" escalation
 
   Scenario: A posted priority does not escalate a single report
     Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"

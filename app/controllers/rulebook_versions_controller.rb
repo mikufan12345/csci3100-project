@@ -101,9 +101,9 @@ class RulebookVersionsController < ApplicationController
 
   def replacement_params
     raw = params[:replacements]
-    return {} if raw.nil?
-    return raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+    return {} if raw.blank?
 
-    raw
+    pairs = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
+    pairs.reject { |_old_id, new_id| new_id.blank? }
   end
 end

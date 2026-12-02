@@ -11,15 +11,20 @@ end
 
 Given("the game {string} has a {word} version {int} with summary {string} including {string}") do |game_title, status_name, number, summary, module_list|
   game = game_named(game_title)
+  status = PlaytestDomain::VERSION_STATUS.fetch(status_name)
   version = game.rulebook_versions.create!(
     version_number: number,
-    status: PlaytestDomain::VERSION_STATUS.fetch(status_name),
+    status: RulebookVersion::STATUS_DRAFT,
     summary: summary
   )
   module_list.split(",").each do |name|
-    rule_module = game.rule_modules.find_by!(title: name.strip)
+    title = name.strip
+    next if title.empty?
+
+    rule_module = game.rule_modules.find_by!(title: title)
     RulebookInclusion.create!(rulebook_version: version, rule_module: rule_module)
   end
+  version.update_columns(status: status) unless status == RulebookVersion::STATUS_DRAFT
 end
 
 Given("the game {string} has an incomplete draft version {int}") do |game_title, number|
@@ -101,6 +106,17 @@ When("{string} publishes version {int} of {string}") do |email, number, game_tit
   submit_as(email, :post, "/rulebook_versions/#{version.id}/publish", {})
 end
 
+When("{string} publishes version {int} of {string} from the page, deprecating {string} and replacing it with {string}") do |email, number, game_title, old_title, new_title|
+  sign_in_as(email)
+  visit "/game_projects/#{game_named(game_title).id}"
+  version = version_named(game_title, number)
+  within("#publish_version_#{version.id}") do
+    check "Deprecate #{old_title}"
+    select new_title, from: "Replacement for #{old_title}"
+    click_on "Publish version #{number}"
+  end
+end
+
 When("{string} publishes version {int} of {string} deprecating {string}") do |email, number, game_title, module_title|
   version = version_named(game_title, number)
   rule_module = module_named(game_title, module_title)
@@ -138,6 +154,24 @@ end
 
 Then("the module {string} of {string} is deprecated") do |module_title, game_title|
   assert module_named(game_title, module_title).deprecated, "#{module_title} was not deprecated"
+end
+
+Then("the module {string} of {string} is replaced by {string}") do |old_title, game_title, new_title|
+  old_module = module_named(game_title, old_title)
+  replacement = module_named(game_title, new_title)
+  assert_equal replacement, old_module.reload.replaced_by
+end
+
+Then("{string} includes the module {string}") do |game_title, module_title|
+  assert game_named(game_title).rule_modules.exists?(title: module_title)
+end
+
+Then("{string} does not include the module {string}") do |game_title, module_title|
+  assert !game_named(game_title).rule_modules.exists?(title: module_title)
+end
+
+When("she follows {string}") do |text|
+  click_on text
 end
 
 When("{string} filters feedback with status {word}") do |email, status_name|

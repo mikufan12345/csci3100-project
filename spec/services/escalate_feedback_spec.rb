@@ -77,5 +77,6 @@ RSpec.describe "priority escalation" do
     expect(historical.reload.priority).to eq(0)
     expect(historical.escalation_id).to be_nil
     expect(historical.comments).to eq("Helen on the old book.")
+    expect(Escalation.find_by!(rule_module: combat, severity: 2).distinct_playtester_count).to eq(3)
   end
 end

@@ -1,6 +1,47 @@
 <% content_for :title, @game_project.title %>
 <h1><%= @game_project.title %></h1>
 <% if current_user&.role == User::STUDIO_ADMIN %>
+  <h2>Game title</h2>
+  <%= form_with model: @game_project, url: game_project_path(@game_project), method: :patch, data: { turbo: false } do |f| %>
+    <% if @game_project.errors[:title].any? %>
+      <ul>
+        <% @game_project.errors.full_messages_for(:title).each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <p>
+      <%= f.label :title, "Game title" %><br />
+      <%= f.text_field :title %>
+    </p>
+    <%= f.submit "Rename game" %>
+  <% end %>
+
+  <h2>Modules</h2>
+  <% if @module&.errors&.any? %>
+    <ul>
+      <% @module.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: game_project_rule_modules_path(@game_project), scope: :rule_module, data: { turbo: false } do |f| %>
+    <p>
+      <%= f.label :title, "Module title", for: "new_module_title" %><br />
+      <%= f.text_field :title, id: "new_module_title" %>
+    </p>
+    <%= f.submit "Add module" %>
+  <% end %>
+  <% @game_project.rule_modules.order(:title).each do |rule_module| %>
+    <%= form_with model: rule_module, url: game_project_rule_module_path(@game_project, rule_module), method: :patch, data: { turbo: false } do |f| %>
+      <p>
+        <%= f.label :title, "Name for #{rule_module.title}", for: "rename_module_#{rule_module.id}" %><br />
+        <%= f.text_field :title, id: "rename_module_#{rule_module.id}" %>
+      </p>
+      <%= f.submit "Rename #{rule_module.title}" %>
+    <% end %>
+  <% end %>
+
   <h2>Draft</h2>
   <%= form_with url: game_project_rulebook_versions_path(@game_project), scope: :rulebook_version, data: { turbo: false } do |f| %>
     <% if @draft && @draft.errors.any? %>
@@ -24,8 +65,18 @@
   <% end %>
 
   <% @game_project.rulebook_versions.where(status: 0).order(:version_number).each do |draft| %>
-    <%= form_with url: publish_rulebook_version_path(draft), method: :post, data: { turbo: false } do %>
+    <%= form_with url: publish_rulebook_version_path(draft), method: :post, html: { id: "publish_version_#{draft.id}" }, data: { turbo: false } do %>
       <p>Draft <%= draft.version_number %>: <%= draft.summary %></p>
+      <% @game_project.rule_modules.order(:title).each do |rule_module| %>
+        <p>
+          <%= check_box_tag "deprecate_ids[]", rule_module.id, false, id: "deprecate_#{draft.id}_#{rule_module.id}" %>
+          <%= label_tag "deprecate_#{draft.id}_#{rule_module.id}", "Deprecate #{rule_module.title}" %>
+          <%= label_tag "replacement_#{draft.id}_#{rule_module.id}", "Replacement for #{rule_module.title}" %>
+          <%= select_tag "replacements[#{rule_module.id}]",
+                         options_for_select([["none", ""]] + @game_project.rule_modules.order(:title).where.not(id: rule_module.id).map { |other| [other.title, other.id] }),
+                         id: "replacement_#{draft.id}_#{rule_module.id}" %>
+        </p>
+      <% end %>
       <%= submit_tag "Publish version #{draft.version_number}" %>
     <% end %>
   <% end %>
@@ -76,4 +127,13 @@
       <%= f.submit "Submit feedback" %>
     <% end %>
   <% end %>
+<% end %>
+
+<% if @own_feedback&.any? %>
+  <h2>Your feedback</h2>
+  <ul>
+    <% @own_feedback.each do |note| %>
+      <li><%= link_to note.comments, feedback_path(note) %></li>
+    <% end %>
+  </ul>
 <% end %>

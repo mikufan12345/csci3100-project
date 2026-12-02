@@ -9,15 +9,21 @@ class Escalation < ApplicationRecord
   belongs_to :rule_module
   has_many :feedbacks, dependent: :nullify
 
+  attribute :priority, :integer, default: PRIORITY_ESCALATED
+
   validates :severity, inclusion: { in: Feedback::SEVERITIES.values }
+  validates :priority, inclusion: { in: [PRIORITY_NORMAL, PRIORITY_ESCALATED] }
 
   def severity_name
     Feedback::SEVERITIES.key(severity)
   end
 
-  # Business Rule 3: how many distinct playtesters reported this module at
-  # this severity. Archived rows count; the same player never counts twice.
+  # Business Rule 3: distinct playtesters for this module and severity.
+  # Archived rows are not linked, and they still count.
   def distinct_playtester_count
-    feedbacks.joins(:playtest_session).distinct.count(PlaytestSession.arel_table[:user_id])
+    Feedback.where(rule_module_id: rule_module_id, severity: severity)
+            .joins(:playtest_session)
+            .distinct
+            .count(PlaytestSession.arel_table[:user_id])
   end
 end

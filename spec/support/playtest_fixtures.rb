@@ -38,11 +38,31 @@ module PlaytestFixtures
     )
   end
 
+  # Historical rows are assembled while the version is still a draft, then
+  # put back. A public or archived version does not accept new modules.
+  def include_module!(version, rule_module)
+    return if version.rule_modules.exists?(id: rule_module.id)
+
+    original = version.status
+    restore = false
+    begin
+      if original != RulebookVersion::STATUS_DRAFT
+        version.update_columns(status: RulebookVersion::STATUS_DRAFT)
+        version.status = RulebookVersion::STATUS_DRAFT
+        restore = true
+      end
+      RulebookInclusion.create!(rulebook_version: version, rule_module: rule_module)
+    ensure
+      if restore
+        version.update_columns(status: original)
+        version.status = original
+      end
+    end
+  end
+
   def feedback!(session, rule_module, comments:, status: 0, severity: nil, priority: nil)
     version = session.rulebook_version
-    unless version.rule_modules.exists?(id: rule_module.id)
-      RulebookInclusion.create!(rulebook_version: version, rule_module: rule_module)
-    end
+    include_module!(version, rule_module)
 
     attributes = {
       playtest_session: session,

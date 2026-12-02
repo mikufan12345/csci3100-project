@@ -2,8 +2,9 @@ Rails.application.routes.draw do
   devise_for :users
 
   resources :studio_members, only: [:update]
-  resources :game_projects, only: [:index, :show, :new, :create] do
+  resources :game_projects, only: [:index, :show, :new, :create, :update] do
     resources :rulebook_versions, only: [:create]
+    resources :rule_modules, only: [:create, :update]
   end
   resources :rulebook_versions, only: [:show, :update] do
     post :publish, on: :member

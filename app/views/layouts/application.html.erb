@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Csci3100Project</title>
+    <title>Tabletop playtesting — course demonstration</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -11,6 +11,7 @@
   </head>
 
   <body>
+    <p>Course demonstration. Synthetic data only.</p>
     <% if user_signed_in? %>
       <% if [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) %>
         <%= link_to "Feedback triage", feedbacks_path %>

@@ -1106,3 +1106,50 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.
+
+## 2026-12-02 — Fill the remaining specification gaps
+
+Requested work: complete the rest of the alignment review and fill the gaps that were still open after `9fd01b1`.
+
+Red commit: none. The new scenarios and the implementation landed in the same working tree, so this slice was not committed red. The graded red/green pair is still `803628e` / `33179ca`.
+
+Files changed:
+
+- `app/controllers/game_projects_controller.rb`: game rename, and the signed-in user's own feedback on the game page.
+- `app/controllers/rule_modules_controller.rb` (new): admin create and rename of modules, scoped to the studio.
+- `app/controllers/rulebook_versions_controller.rb`: drop blank replacement ids so the publish form's "none" option does not reject the publish.
+- `app/models/studio.rb`, `app/models/user.rb`, `app/models/rule_module.rb`, `app/models/rulebook_version.rb`, `app/models/rulebook_inclusion.rb`, `app/models/escalation.rb`: presence and uniqueness validations, module freeze on non-draft versions, signup race rescue for a duplicate studio name, escalation priority default 1, and a distinct-playtester count that includes archived unlinked rows.
+- `app/views/game_projects/show.html.erb`, `app/views/layouts/application.html.erb`: rename and module forms, deprecate/replacement controls on publish, own-feedback links, and the course-demo label.
+- `config/routes.rb`: game update and nested module create/update.
+- `db/migrate/20261202180000_enforce_specification_constraints.rb`, `db/schema.rb`: nulls, checks, unique indexes, and escalation priority default 1. No plpgsql triggers.
+- `db/seeds.rb`: inclusions are added while version 1 is still a draft.
+- `render.yaml`: `WEB_CONCURRENCY=1`.
+- Features and specs for rename, module edit, publish-from-the-page, the escalation report count, the course-demo label, and the schema constraints.
+- `spec/support/playtest_fixtures.rb`: inclusions on a non-draft version are created by flipping that version to draft for the insert only.
+- `README.md`, `Agents.md`, `docs/test_first_process.md`, `docs/code_review_implementation_plan.md`, `docs/work_log.md`.
+
+Why:
+
+- The review found Stories 1–3 and BR1–BR4 already matched the spec, and the submission package did not: no README, no course-demo label, no game or module rename screen, and the publish button did not send deprecation or replacement.
+- The escalation report under-counted when an archived row had helped reach three users and stayed unlinked.
+- Triggers were not added because `schema.rb` cannot reload them. The constraints that `schema.rb` can keep were added instead.
+
+Commands run and printed results:
+
+- `bundle exec rake test:all` (Ruby 3.3.8), exit 0. That task runs RSpec, then Cucumber, then the coverage gate. Separate `bin/rspec` and `bundle exec cucumber` invocations were not made.
+- RSpec, printed by that task: `122 examples, 0 failures`. `Finished in 5.07 seconds (files took 15.98 seconds to load)`.
+- Cucumber, printed by that task: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `1m48.485s`.
+- Coverage gate: `Combined app/ coverage 534 / 558 (95.70%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 17:15:18 +08:00`. That clock read was taken after the suite exited.
+
+Checks skipped:
+
+- A desktop browser was not opened. Cucumber drove the new screens (rename, module add and rename, publish with deprecate and replacement, own-feedback link, course-demo label).
+- Render was not deployed. `/up` was not requested against a hosted service.
+- The course video was not recorded.
+- Nothing was pushed. There is no Actions URL for this working tree.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: push this commit and record its Actions URL; deploy and verify `/up` on Render; record the 2–3 minute video from that deployed commit. `config/master.key` remains in history before `fd05dea`. Cross-table triggers stay declined.

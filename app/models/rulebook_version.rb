@@ -13,6 +13,10 @@ class RulebookVersion < ApplicationRecord
   has_many :playtest_sessions, dependent: :destroy
 
   validates :summary, presence: true
+  validates :version_number, presence: true,
+                             numericality: { only_integer: true, greater_than: 0 },
+                             uniqueness: { scope: :game_project_id }
+  validates :status, inclusion: { in: [STATUS_DRAFT, STATUS_PUBLIC, STATUS_ARCHIVED] }
   validate :one_public_version, if: -> { status == 1 }
   validate :freeze_summary_after_draft, on: :update
 

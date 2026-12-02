@@ -14,7 +14,7 @@ RSpec.describe Feedback, type: :model do
   # The play-gate examples use Combat. Magic stays out of the version so the
   # inclusion example still has a module to reject.
   before do
-    RulebookInclusion.create!(rulebook_version: version, rule_module: rule_module)
+    include_module!(version, rule_module)
   end
 
   def build_feedback(session, comments, **attrs)
@@ -68,7 +68,7 @@ RSpec.describe Feedback, type: :model do
   it "rejects a module that is only included in another version of the same game" do
     version.update_columns(status: RulebookVersion::STATUS_ARCHIVED)
     other_version = version!(game, number: 2, status: RulebookVersion::STATUS_PUBLIC)
-    RulebookInclusion.create!(rulebook_version: other_version, rule_module: other_module)
+    include_module!(other_version, other_module)
     session = session!(playtester, other_version, minutes: 40, scenarios: 2)
     feedback = build_feedback(session, "Magic is not in the archived version.", rule_module: rule_module)
     expect(feedback).not_to be_valid

@@ -7,6 +7,7 @@ class RuleModule < ApplicationRecord
   has_many :rulebook_inclusions, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
 
+  validates :title, presence: true
   validate :replacement_belongs_to_same_game
 
   private
