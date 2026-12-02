@@ -1106,3 +1106,42 @@ Commit SHA: none at the time this entry was written.
 Pushed: no.
 
 Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.
+
+## 2026-12-02 — Admin can create rule modules from the game page
+
+Requested work: a user must be able to create a rule module through the app. A brand-new game had no way to gain a module, which blocked saving a draft ("select at least one module belonging to this game").
+
+Files changed:
+
+- `features/create_rule_modules.feature` (new): red Cucumber feature for admin create, blank title, playtester forbidden, foreign studio 404.
+- `features/step_definitions/playtest_steps.rb`: steps for posting a module and asserting a game's module list.
+- `spec/requests/rule_modules_spec.rb` (new): red request examples for create, blank title, playtester and arbiter 403, foreign game 404, form visibility by role, and multiple modules.
+- `config/routes.rb`: nested `rule_modules#create` under `game_projects`.
+- `app/controllers/rule_modules_controller.rb` (new): scoped create using `find_in_studio` + `authorize_role!(STUDIO_ADMIN)`; re-renders the game page with 422 on invalid input.
+- `app/models/rule_module.rb`: `validates :title, presence: true`.
+- `app/views/game_projects/show.html.erb`: "Rule modules" form for admins with error display; the existing draft module checkboxes now have something to select.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The spec gives studio admins responsibility for managing modules, but the app had no route, controller, or form for creating them. Users who founded a studio and created a game were stuck.
+- The new controller follows the existing tenancy pattern: find the game inside `current_user.studio` (404 for foreign ids) and gate the action through `authorize_role!` (403 for non-admins).
+
+Commands run and printed results:
+
+- Red `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 8 failures` (`undefined method 'game_project_rule_modules_path'`).
+- Red `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 failed)`, `40 steps (4 failed, 8 skipped, 28 passed)`.
+- Green `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 0 failures`.
+- Green `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 passed)`, `40 steps (40 passed)`.
+- `bin/rspec`: `121 examples, 0 failures`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1199 steps (1199 passed)`, 0m39.363s.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 17:03:07 CST`.
+
+Checks skipped:
+
+- CI has not been checked for these commits; local suites are green.
+
+Commit SHA: red `bc3fc8c` (local), green commit pending at the time this entry was written.
+Pushed: no.
+
+Left undone: push the branch and open a PR; CI verification remains for these commits.

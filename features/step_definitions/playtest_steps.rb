@@ -410,7 +410,8 @@ When("{word} signs in and adds a module {string} to {string}") do |actor, title,
   email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
   login_as(user_named(email), scope: :user)
   game = GameProject.find_by!(title: game_title)
-  post game_project_rule_modules_path(game), params: { rule_module: { title: title } }
+  page.driver.post game_project_rule_modules_path(game), rule_module: { title: title }
+  visit game_project_path(game) if page.status_code == 302
 end
 
 Then("the game {string} lists the module {string}") do |game_title, module_title|

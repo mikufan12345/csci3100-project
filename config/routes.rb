@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   resources :studio_members, only: [:update]
   resources :game_projects, only: [:index, :show, :new, :create] do
     resources :rulebook_versions, only: [:create]
+    resources :rule_modules, only: [:create]
   end
   resources :rulebook_versions, only: [:show, :update] do
     post :publish, on: :member
