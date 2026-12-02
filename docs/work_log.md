@@ -1163,13 +1163,14 @@ Why:
 
 Commands run and printed results:
 
-- None (`ruby` / `bundle` are not installed in this container).
+- Verification was retried locally on 2026-12-02 against this branch head: `bin/rspec`: `122 examples, 0 failures`.
+- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1200 steps (1200 passed)`, 0m38.968s.
 
 Checks skipped:
 
-- `bin/rspec` and `bundle exec cucumber` were skipped here because Ruby/Bundler are unavailable in this environment; must be run locally or in CI before merging.
+- CI has not been checked for this commit.
 
-Commit SHA: pending at the time this entry was written.
-Pushed: no.
+Commit SHA: `c78da4b`.
+Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
 
-Left undone: run `bin/rspec` and `bundle exec cucumber` to verify the review fixes, then push when ready.
+Left undone: CI verification remains for this commit.
