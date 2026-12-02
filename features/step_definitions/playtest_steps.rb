@@ -406,6 +406,15 @@ Then("{int} escalations exist") do |count|
   assert_equal count, Escalation.count
 end
 
+When("{word} signs in and submits a module {string} on {string}'s page") do |actor, title, game_title|
+  email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
+  login_as(user_named(email), scope: :user)
+  game = GameProject.find_by!(title: game_title)
+  visit game_project_path(game)
+  fill_in "Module title", with: title
+  click_on "Add module"
+end
+
 When("{word} signs in and adds a module {string} to {string}") do |actor, title, game_title|
   email = { "alice" => "alice@example.com", "bob" => "bob@example.com", "carol" => "carol@example.com" }.fetch(actor)
   login_as(user_named(email), scope: :user)

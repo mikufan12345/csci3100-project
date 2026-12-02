@@ -11,8 +11,13 @@ class RuleModulesController < ApplicationController
     if @rule_module.save
       redirect_to game_project_path(game), notice: "Module created."
     else
+      game.rule_modules.reset
       @game_project = game
       @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
+      if @public_version
+        @session = current_user.playtest_sessions.where(rulebook_version: @public_version).order(:id).last
+        @feedback = @session.feedbacks.build if @session
+      end
       render "game_projects/show", status: :unprocessable_entity
     end
   end

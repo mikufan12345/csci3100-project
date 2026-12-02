@@ -26,6 +26,14 @@ RSpec.describe "creating rule modules", type: :request do
     expect { create_module(admin, game, "") }
       .not_to change(RuleModule, :count)
     expect(response).to have_http_status(:unprocessable_entity)
+    expect(CGI.unescapeHTML(response.body)).to include("Title can't be blank")
+  end
+
+  it "redirects an unauthenticated visitor to sign in" do
+    expect {
+      post game_project_rule_modules_path(game), params: { rule_module: { title: "Combat" } }
+    }.not_to change(RuleModule, :count)
+    expect(response).to redirect_to(new_user_session_path)
   end
 
   it "forbids a playtester" do

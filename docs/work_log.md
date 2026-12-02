@@ -1141,7 +1141,35 @@ Checks skipped:
 
 - CI has not been checked for these commits; local suites are green.
 
-Commit SHA: red `bc3fc8c` (local), green commit pending at the time this entry was written.
+Commit SHA: red `bc3fc8c`, green `62faee2`.
+Pushed: yes (`origin/feature/create-rule-modules`).
+
+Left undone: CI verification remains for these commits.
+
+## 2026-12-02 — Code review fixes for rule module creation
+
+Requested work: apply the four findings from the code review of `feature/create-rule-modules` in a single local commit without pushing.
+
+Files changed:
+
+- `app/controllers/rule_modules_controller.rb`: reset `game.rule_modules` and populate `@session` / `@feedback` when `@public_version` exists on 422 re-render.
+- `features/create_rule_modules.feature`, `features/step_definitions/playtest_steps.rb`: drive the HTML form (`Module title` / `Add module`) in the admin create and blank-title Cucumber scenarios and assert `"Title can't be blank"` on 422.
+- `spec/requests/rule_modules_spec.rb`: assert the 422 error message body and add an unauthenticated redirect example.
+- `docs/work_log.md`: update `62faee2` commit/push status and record this review-fix slice.
+
+Why:
+
+- Ensure the Cucumber suite exercises the actual UI form and error rendering, keep `game.rule_modules` and `@session`/`@feedback` consistent on 422 re-renders, cover unauthenticated requests in RSpec, and keep the work log accurate.
+
+Commands run and printed results:
+
+- None (`ruby` / `bundle` are not installed in this container).
+
+Checks skipped:
+
+- `bin/rspec` and `bundle exec cucumber` were skipped here because Ruby/Bundler are unavailable in this environment; must be run locally or in CI before merging.
+
+Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
-Left undone: push the branch and open a PR; CI verification remains for these commits.
+Left undone: run `bin/rspec` and `bundle exec cucumber` to verify the review fixes, then push when ready.

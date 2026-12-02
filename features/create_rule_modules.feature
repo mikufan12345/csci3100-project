@@ -13,14 +13,15 @@ Feature: Create rule modules
     And the studio "Dragon's Lair Designs" has a game "Lorebreakers"
 
   Scenario: An admin creates a module on their own game
-    When alice signs in and adds a module "Combat" to "Gloomhaven Remix"
+    When alice signs in and submits a module "Combat" on "Gloomhaven Remix"'s page
     Then the game "Gloomhaven Remix" lists the module "Combat"
     And she sees "Combat"
 
   Scenario: A blank module title is rejected
-    When alice signs in and adds a module "" to "Gloomhaven Remix"
+    When alice signs in and submits a module "" on "Gloomhaven Remix"'s page
     Then the game "Gloomhaven Remix" does not list a module ""
     And the response is a 422
+    And she sees "Title can't be blank"
 
   Scenario: A playtester cannot create a module
     When carol signs in and adds a module "Sneaky" to "Gloomhaven Remix"
