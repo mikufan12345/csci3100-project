@@ -88,7 +88,7 @@ Each studio seed includes one game, two modules, one public version that include
 - Repository: https://github.com/mikufan12345/csci3100-project
 - Last pushed commit with a recorded Actions run: `9fd01b1`
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
-- Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`). It is local and has not been pushed, so it has no Actions URL.
+- Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), on branch `fill-specification-gaps`. That branch has been pushed. CI runs on pull requests and on pushes to `main`, so this branch has no Actions run until a pull request exists.
 - Deployed URL: none recorded.
 
 ## TDD example

@@ -1161,3 +1161,28 @@ The entry above was written before its commit existed. The commit is `08c62e7`, 
 No tests were run for this line. The suite result remains the `bundle exec rake test:all` output in the entry above.
 
 Left undone: the same items as that entry. This follow-up was not pushed, so `08c62e7` still has no Actions URL.
+
+## 2026-12-02 — Push the gap-fill branch
+
+Requested work: open a pull request and push.
+
+Pushed: yes. Branch `fill-specification-gaps` was pushed to `origin` with `08c62e7` and `3d4d091`. Local `main` was not pushed. `git rev-list --left-right --count` before this note was `2 0` against `origin/main`.
+
+Pull request: not created.
+
+- `github__create_pull_request` returned `403 Resource not accessible by integration`.
+- The stored HTTPS Git credential is `cuhk-student`. `POST /repos/mikufan12345/csci3100-project/pulls` returned `422` with `must be a collaborator`.
+- `ssh -T git@github.com` authenticated as `mosesmtwong`, which is the account that could push. No API token for that account is stored, so the pull request could not be opened from here.
+- Compare page: https://github.com/mikufan12345/csci3100-project/pull/new/fill-specification-gaps
+
+Commands run:
+
+- `git push -u origin fill-specification-gaps`: `* [new branch] fill-specification-gaps -> fill-specification-gaps`.
+- Unauthenticated `GET /repos/mikufan12345/csci3100-project/actions/runs?branch=fill-specification-gaps`: `total_count` 0. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so a branch push alone does not start CI.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- Render was not deployed.
+
+Left undone: open the pull request as `mosesmtwong`. After it exists, record its URL and the Actions run. Deploy and the course video remain undone.
