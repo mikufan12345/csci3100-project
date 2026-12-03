@@ -31,4 +31,8 @@ RSpec.describe RuleModule, type: :model do
   it "allows no replacement" do
     expect(mod!(game, "Combat")).to be_valid
   end
+
+  it "requires a title" do
+    expect(RuleModule.new(game_project: game, title: "  ")).not_to be_valid
+  end
 end

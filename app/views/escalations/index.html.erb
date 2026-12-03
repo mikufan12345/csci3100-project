@@ -1,34 +1,43 @@
-<h1>Escalation report</h1>
+<div class="page-head">
+  <div>
+    <h1>Escalation report</h1>
+    <% if @studio %>
+      <p class="lede">Signed in to <%= @studio.name %></p>
+    <% end %>
+  </div>
+</div>
 
 <% if @studio %>
-  <p>Signed in to <%= @studio.name %></p>
-
-  <form method="get" action="<%= escalations_path %>" style="display: inline;">
-    <label for="game_project_id">Game</label>
-    <select name="game_project_id" id="game_project_id">
-      <option value="">all games</option>
-      <% @studio.game_projects.order(:title).each do |game| %>
-        <option value="<%= game.id %>" <%= "selected" if params[:game_project_id] == game.id.to_s %>><%= game.title %></option>
-      <% end %>
-    </select>
-    <%= submit_tag "Filter" %>
+  <form class="filters card" method="get" action="<%= escalations_path %>">
+    <div class="field">
+      <label for="game_project_id">Game</label>
+      <select name="game_project_id" id="game_project_id">
+        <option value="">all games</option>
+        <% @studio.game_projects.order(:title).each do |game| %>
+          <option value="<%= game.id %>" <%= "selected" if params[:game_project_id] == game.id.to_s %>><%= game.title %></option>
+        <% end %>
+      </select>
+    </div>
+    <%= submit_tag "Filter", class: "button-quiet" %>
   </form>
 
   <% if @escalations.any? %>
-    <table>
-      <tr><th>Module</th><th>Severity</th><th>Game</th><th>Priority</th><th>Playtesters</th></tr>
-      <% @escalations.each do |escalation| %>
-        <tr>
-          <td><%= escalation.rule_module.title %></td>
-          <td><%= escalation.severity_name %></td>
-          <td><%= escalation.rule_module.game_project.title %></td>
-          <td><%= escalation.priority == Escalation::PRIORITY_ESCALATED ? "escalated" : "normal" %></td>
-          <td><%= escalation.distinct_playtester_count %></td>
-        </tr>
-      <% end %>
-    </table>
+    <section class="card table-wrap">
+      <table>
+        <tr><th>Module</th><th>Severity</th><th>Game</th><th>Priority</th><th>Playtesters</th></tr>
+        <% @escalations.each do |escalation| %>
+          <tr>
+            <td><%= escalation.rule_module.title %></td>
+            <td><span class="pill pill-<%= escalation.severity_name %>"><%= escalation.severity_name %></span></td>
+            <td><%= escalation.rule_module.game_project.title %></td>
+            <td><span class="pill pill-<%= escalation.priority == Escalation::PRIORITY_ESCALATED ? "escalated" : "normal" %>"><%= escalation.priority == Escalation::PRIORITY_ESCALATED ? "escalated" : "normal" %></span></td>
+            <td><%= @playtester_counts.fetch([escalation.rule_module_id, escalation.severity], 0) %></td>
+          </tr>
+        <% end %>
+      </table>
+    </section>
   <% else %>
-    <p>No escalations.</p>
+    <p class="empty">No escalations.</p>
   <% end %>
 <% else %>
   <p>You are not signed in.</p>

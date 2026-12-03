@@ -82,6 +82,15 @@ Feature: Publish a rulebook
     Then the response is a 422
     And version 2 of "Gloomhaven Remix" is draft
 
+  Scenario: Publishing from the game page can deprecate a module and name its replacement
+    Given the game "Gloomhaven Remix" has a public version 1 with summary "The first public rules." including "Combat, Magic"
+    And the game "Gloomhaven Remix" has a draft version 2 with summary "The revised rules." including "Magic"
+    When "alice@example.com" publishes version 2 of "Gloomhaven Remix" from the page, deprecating "Combat" and replacing it with "Magic"
+    Then version 1 of "Gloomhaven Remix" is archived
+    And version 2 of "Gloomhaven Remix" is public
+    And the module "Combat" of "Gloomhaven Remix" is deprecated
+    And the module "Combat" of "Gloomhaven Remix" is replaced by "Magic"
+
   Scenario: Publish deprecates a module that was never touched before
     Given the game "Gloomhaven Remix" has a raw module "Tactics"
     And the game "Gloomhaven Remix" has a public version 1 with summary "The first public rules." including "Tactics"

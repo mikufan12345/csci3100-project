@@ -1,4 +1,6 @@
 class RuleModulesController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def create
@@ -6,25 +8,35 @@ class RuleModulesController < ApplicationController
     return if game.nil?
     return unless authorize_role!(User::STUDIO_ADMIN)
 
-    @rule_module = game.rule_modules.new(rule_module_params)
-
-    if @rule_module.save
-      redirect_to game_project_path(game), notice: "Module created."
+    @new_module = game.rule_modules.new(module_params)
+    if @new_module.save
+      redirect_to game_project_path(game)
     else
       game.rule_modules.reset
-      @game_project = game
-      @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
-      if @public_version
-        @session = current_user.playtest_sessions.where(rulebook_version: @public_version).order(:id).last
-        @feedback = @session.feedbacks.build if @session
-      end
+      load_game_page(game)
       render "game_projects/show", status: :unprocessable_entity
     end
   end
 
+  def update
+    game = find_in_studio(GameProject, params[:game_project_id])
+    return if game.nil?
+    return unless authorize_role!(User::STUDIO_ADMIN)
+
+    @rename_module = game.rule_modules.find(params[:id])
+    if @rename_module.update(module_params)
+      redirect_to game_project_path(game)
+    else
+      load_game_page(game)
+      render "game_projects/show", status: :unprocessable_entity
+    end
+  rescue ActiveRecord::RecordNotFound
+    render plain: "not found", status: :not_found
+  end
+
   private
 
-  def rule_module_params
+  def module_params
     params.require(:rule_module).permit(:title)
   end
 end

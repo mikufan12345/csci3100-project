@@ -1,4 +1,5 @@
 class GameProjectsController < ApplicationController
+  include GamePage
   # StudioIsolationEnforcer comes in via ApplicationController:
   # @studio is already resolved before each action.
   # Guests are redirected to the sign-in page for every page but the public index.
@@ -14,10 +15,19 @@ class GameProjectsController < ApplicationController
     @game_project = find_in_studio(GameProject, params[:id])
     return if @game_project.nil?
 
-    @public_version = @game_project.rulebook_versions.find_by(status: 1)
-    if @public_version
-      @session = current_user.playtest_sessions.where(rulebook_version: @public_version).order(:id).last
-      @feedback = @session.feedbacks.build if @session
+    load_game_page(@game_project)
+  end
+
+  def update
+    @game_project = find_in_studio(GameProject, params[:id])
+    return if @game_project.nil?
+    return unless authorize_role!(User::STUDIO_ADMIN)
+
+    if @game_project.update(game_params)
+      redirect_to @game_project, notice: "Game renamed."
+    else
+      load_game_page(@game_project)
+      render :show, status: :unprocessable_entity
     end
   end
 

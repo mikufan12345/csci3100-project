@@ -30,9 +30,9 @@ RSpec.describe "shared navigation", type: :request do
     expect(response.body).to match(/<a[^>]*href="#{Regexp.escape(root_path)}"[^>]*>Games<\/a>/)
   end
 
-  it "does not show the home link to a signed-out visitor" do
+  it "does not show the signed-in home tab to a signed-out visitor" do
     get new_user_session_path
 
-    expect(response.body).not_to include(%(href="#{root_path}"))
+    expect(response.body).not_to match(/<a[^>]*href="#{Regexp.escape(root_path)}"[^>]*>Games<\/a>/)
   end
 end

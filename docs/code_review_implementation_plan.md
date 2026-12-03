@@ -1150,10 +1150,10 @@ Those require explicit approval before any destructive Git operation.
 
 The feasible fixes from this plan were implemented test-first on 2026-12-01. Findings #1–#6, #8, #10, #12, and #13 are complete. Finding #7a (model validations) is complete. Finding #3 was revalidated without changing the escalation callback: rollback and race checks already passed. Finding #5 was covered by the draft-creation slice.
 
-Remaining items:
+Remaining items, updated 2026-12-02:
 
-- #7b: intentionally declined. An audit found that all normal application writes go through Rails/ActiveRecord, with no external database client or raw SQL writes in `app/`. Model-level validation is sufficient for this project. The `update_all`/`update_column` calls are inside Rails services, are guarded by service-level checks, and are required for BR2/BR3/BR4 ordering.
-- #9: README still needs final deployment and submission facts.
-- #11: Render/Puma worker configuration still needs verification inside Render, or a real deployment log showing the worker count.
+- #7b triggers stay declined. `schema.rb` cannot reload plpgsql triggers through `db:schema:load`. On 2026-12-02 the schema gained the constraints it can keep: a case-insensitive unique studio name, a unique `(game_project_id, version_number)`, check constraints, non-null columns, and `escalations.priority` default 1. Model validations cover the same fields. The `update_all` / `update_column` calls stay inside the Rails services because BR2, BR3, and BR4 require that ordering.
+- #9: `README.md` now has the section 8 contents that are known. It cites the BR1 SHAs, the demo accounts, Ruby 3.3.8, Rails 7.1.6, and the CI run for `9fd01b1`. It does not invent a deployed URL or an Actions URL for an unpushed commit.
+- #11: `render.yaml` sets `WEB_CONCURRENCY` to `1`. That value has not been verified inside Render, and this tree has not been deployed.
 
 This file is included in the final documentation commit alongside the work-log correction.

@@ -1,4 +1,6 @@
 class RulebookVersionsController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def show
@@ -82,8 +84,7 @@ class RulebookVersionsController < ApplicationController
   end
 
   def render_draft_error(game, version)
-    @game_project = game
-    @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
+    load_game_page(game)
     @draft = version
     render "game_projects/show", status: :unprocessable_entity
   end
@@ -101,9 +102,9 @@ class RulebookVersionsController < ApplicationController
 
   def replacement_params
     raw = params[:replacements]
-    return {} if raw.nil?
-    return raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+    return {} if raw.blank?
 
-    raw
+    pairs = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
+    pairs.reject { |_old_id, new_id| new_id.blank? }
   end
 end

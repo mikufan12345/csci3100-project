@@ -55,9 +55,12 @@ DEMO_STUDIOS.each do |studio_name, game_seed|
   version ||= game.rulebook_versions.create!(version_number: 1,
                                              status: RulebookVersion::STATUS_DRAFT,
                                              summary: game_seed[:summary])
-  version.update!(status: RulebookVersion::STATUS_PUBLIC) if version.status != RulebookVersion::STATUS_PUBLIC
-
-  game.rule_modules.find_each do |rule_module|
-    RulebookInclusion.find_or_create_by!(rulebook_version: version, rule_module: rule_module)
+  # Modules join the version while it is still a draft. A later seed run
+  # finds the public version and leaves that frozen set alone.
+  if version.status == RulebookVersion::STATUS_DRAFT
+    game.rule_modules.find_each do |rule_module|
+      RulebookInclusion.find_or_create_by!(rulebook_version: version, rule_module: rule_module)
+    end
+    version.update!(status: RulebookVersion::STATUS_PUBLIC)
   end
 end

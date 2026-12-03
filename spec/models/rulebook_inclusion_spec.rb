@@ -24,4 +24,13 @@ RSpec.describe RulebookInclusion, type: :model do
     expect(inclusion).not_to be_valid
     expect(inclusion.errors[:rule_module]).to include("must belong to the version's game")
   end
+
+  it "rejects a module added after the version leaves draft" do
+    inclusion = described_class.new(
+      rulebook_version: version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC),
+      rule_module: mod!(game, "Combat")
+    )
+    expect(inclusion).not_to be_valid
+    expect(inclusion.errors[:rulebook_version]).to include("modules are frozen once the version leaves draft")
+  end
 end

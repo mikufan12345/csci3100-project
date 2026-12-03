@@ -1,46 +1,63 @@
-<h1>Games</h1>
+<div class="page-head">
+  <div>
+    <h1>Games</h1>
+    <% if @studio %>
+      <p class="lede">Signed in to <%= @studio.name %></p>
+    <% end %>
+  </div>
+  <% if current_user&.role == User::STUDIO_ADMIN %>
+    <%= link_to "New game", new_game_project_path, class: "button-link" %>
+  <% end %>
+</div>
 
 <% if @studio %>
-  <p>Signed in to <%= @studio.name %></p>
-  <form method="get" action="<%= root_path %>" style="display: inline;">
-    <label for="game_search">Search games</label>
-    <input type="search" name="q" id="game_search" value="<%= params[:q] %>">
-    <%= submit_tag "Search" %>
+  <form class="toolbar card" method="get" action="<%= root_path %>">
+    <div class="field">
+      <label for="game_search">Search games</label>
+      <input type="search" name="q" id="game_search" value="<%= params[:q] %>">
+    </div>
+    <%= submit_tag "Search", class: "button-quiet" %>
   </form>
-  <% if current_user&.role == User::STUDIO_ADMIN %>
-    <%= link_to "New game", new_game_project_path %>
-    <h2>Studio members</h2>
-    <ul>
-      <% @studio.users.order(:email).each do |member| %>
-        <li>
-          <%= member.email %>
-          <% if member.id == current_user.id %>
-            <span>studio admin</span>
-          <% else %>
-            <%= form_with url: studio_member_path(member), method: :patch, data: { turbo: false } do %>
-              <%= label_tag "role_#{member.id}", "Role" %>
-              <%= select_tag "user[role]", options_for_select(
-                    [["playtester", "playtester"], ["arbiter", "arbiter"]],
-                    member.role == User::ARBITER ? "arbiter" : "playtester"
-                  ), id: "role_#{member.id}" %>
-              <%= submit_tag "Save role" %>
-            <% end %>
-          <% end %>
-        </li>
+
+  <% if @game_projects.any? %>
+    <div class="game-grid">
+      <% @game_projects.each do |game| %>
+        <%= link_to game.title, game_project_path(game), class: "game-card" %>
       <% end %>
-    </ul>
+    </div>
+  <% else %>
+    <p class="empty">No games yet.</p>
+  <% end %>
+
+  <% if current_user&.role == User::STUDIO_ADMIN %>
+    <section class="card">
+      <h2>Studio members</h2>
+      <ul class="roster">
+        <% @studio.users.order(:email).each do |member| %>
+          <li>
+            <span class="member-email"><%= member.email %></span>
+            <% if member.id == current_user.id %>
+              <span class="pill pill-you">studio admin</span>
+            <% else %>
+              <%= form_with url: studio_member_path(member), method: :patch, html: { class: "role-form" }, data: { turbo: false } do %>
+                <div class="field">
+                  <%= label_tag "role_#{member.id}", "Role" %>
+                  <%= select_tag "user[role]", options_for_select(
+                        [["playtester", "playtester"], ["arbiter", "arbiter"]],
+                        member.role == User::ARBITER ? "arbiter" : "playtester"
+                      ), id: "role_#{member.id}" %>
+                </div>
+                <%= submit_tag "Save role", class: "button-quiet" %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
   <% end %>
 <% else %>
-  <p>You are not signed in.</p>
-  <%= link_to "Sign in", new_user_session_path %>
-<% end %>
-
-<table>
-  <tr><th>Title</th></tr>
-  <% @game_projects.each do |game| %>
-    <tr><td><%= link_to game.title, game_project_path(game) %></td></tr>
-  <% end %>
-</table>
-<% if @game_projects.empty? %>
-  <p>No games yet.</p>
+  <section class="card">
+    <p>You are not signed in.</p>
+    <%= link_to "Sign in", new_user_session_path, class: "button-link" %>
+  </section>
 <% end %>
