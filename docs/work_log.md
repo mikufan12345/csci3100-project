@@ -1461,7 +1461,7 @@ Checks skipped:
 
 - No GitHub Actions result exists for this merge commit yet.
 
-Commit SHA: `a379fb25a686245ac4ccbd2f3c0b408feefd2476` (this entry's commit on `fill-specification-gaps`).
+Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
 Left undone: commit, push, and confirm PR #3's CI runs.
@@ -1495,7 +1495,7 @@ Checks skipped:
 
 - No GitHub Actions result exists for this commit yet.
 
-Commit SHA: `a379fb25a686245ac4ccbd2f3c0b408feefd2476` (this entry's commit on `fill-specification-gaps`).
+Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
 Left undone: push and confirm PR #3 CI passes.
