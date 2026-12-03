@@ -1549,3 +1549,46 @@ Commit SHA: `c3c44d91d8bcdf8f64f9746ba1100584c3df83ef` (local slice commit on `f
 Pushed: no.
 
 Left undone: push the slice commit and confirm CI on the new PR #3 head.
+
+## 2026-12-04 — Footer-free commits, push, and CI for the PR #3 review fixes
+
+Requested work: remove the Codebuff attribution footer from the two unpushed commits on `fill-specification-gaps`, verify that no footer remains, push the branch, and re-review the pushed changes.
+
+Files changed:
+
+- `docs/work_log.md`: this entry.
+- `README.md`: the PR #3 CI line now names the pushed head and its Actions run.
+
+Why:
+
+- Both local commits carried a "Generated with Codebuff" line and a `Co-Authored-By: Codebuff` trailer. They had never been pushed, so rewriting them in place was safe and left every code, spec and README byte unchanged.
+- The only documentation that the rewrite invalidated was the recorded commit SHA and the CI evidence, which still described `2d4dfae`.
+
+Commands run and printed results:
+
+- Rewrote the two commits: `git reset --mixed 2d4dfae`, restored the pre-SHA `docs/work_log.md` from the old `0bf49c8`, committed -> `c3c44d9` (`fix: handle studio signup races, draft 422 state, and game-page queries`); set the recorded SHA and committed -> `3e95495` (`docs: record the review-fix commit SHA`).
+- `git log -2 --format='%B' | grep -i codebuff`: no matches.
+- `git log origin/main..HEAD --format='%B' | grep -i -E 'codebuff|co-authored-by|generated with'`: no matches in any of the 11 commits the branch adds to `main`.
+- `git diff a3a3698 HEAD --stat`: `docs/work_log.md | 2 +-`, i.e. only the recorded SHA line.
+- `git push origin fill-specification-gaps`: `2d4dfae..3e95495  fill-specification-gaps -> fill-specification-gaps`, exit 0.
+- `bin/rspec spec/models/user_spec.rb spec/requests/rule_modules_spec.rb spec/requests/rulebook_versions_spec.rb`: `28 examples, 0 failures`.
+- `bundle exec rake test:all`: exit 0; `142 examples, 0 failures`; `84 scenarios (84 passed)`, `1311 steps (1311 passed)`; `Combined app/ coverage 551 / 569 (96.84%)`.
+- `gh pr checks 3`: `test	pass	55s	https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642/job/144426635845`.
+- `gh api repos/mikufan12345/csci3100-project/commits/3e9549537eccea5e2ba4f617149e10f70bb6cdfa/check-runs`: `{"conclusion":"success","name":"test","status":"completed"}`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-04 00:51:01 CST`.
+
+Re-review of the pushed changes:
+
+- No correctness defect found in the three code changes. `RulebookVersionsController#render_draft_error` now shares `GamePage#load_game_page`, which sets `@session`, `@feedback` and `@own_feedback`, and assigns `@draft` afterwards so the rejected draft's errors still render.
+- `ordered_modules` is built once per admin page load and reused by the Modules, Draft and Publish cards; `reject` keeps the previous `where.not(id:)` output because the array is already title-ordered, and no `id`, `name`, label or button text changed.
+- `User#assign_studio_on_signup` re-raises with a bare `raise` when no studio with that name exists, so an unrelated `Studio` validation failure still surfaces instead of silently joining a different studio. The `RecordInvalid` rescue only converts a failure into a join when the named studio is genuinely there.
+- Known minor gaps, left unchanged: a rejected draft still loses the ticked `module_ids` (the checkboxes re-render unchecked), and the widened rescue also covers non-race `RecordInvalid`s, which re-raise unchanged.
+
+Checks skipped:
+
+- No Actions run exists for this documentation commit; the green run above belongs to `3e95495`.
+
+Commit SHA: pending at the time this entry was written.
+Pushed: the code commits are pushed as `2d4dfae..3e95495`; this entry's commit is pushed separately.
+
+Left undone: nothing.

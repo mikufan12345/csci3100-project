@@ -89,7 +89,7 @@ Each studio seed includes one game, two modules, one public version that include
 - Last pushed commit with a recorded Actions run: `9fd01b1`
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
 - Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), plus the review fixes on branch `fill-specification-gaps`. The branch is pushed as PR #3: https://github.com/mikufan12345/csci3100-project/pull/3 (open, merge state `CLEAN`).
-- PR #3 CI for head `2d4dfae`: https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test` passed, 59s).
+- PR #3 CI for head `3e95495` (the review fixes, rewritten without the attribution footer): https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642 (`test` passed, 55s). The earlier head `2d4dfae` passed in https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test`, 59s).
 - Deployed URL: none recorded.
 
 ## TDD example
