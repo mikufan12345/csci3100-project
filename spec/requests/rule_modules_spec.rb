@@ -6,8 +6,63 @@ RSpec.describe "rule modules", type: :request do
   let(:neon) { studio!("Neon Dice Co.") }
   let(:alice) { member!(neon, User::STUDIO_ADMIN, "alice@example.com") }
   let(:carol) { member!(neon, User::PLAYTESTER, "carol@example.com") }
+  let(:dave) { member!(neon, User::ARBITER, "dave@example.com") }
   let(:game) { game!(neon) }
   let!(:combat) { mod!(game, "Combat") }
+
+  it "lets an admin create a module and returns to the game page" do
+    sign_in alice
+
+    expect do
+      post game_project_rule_modules_path(game), params: { rule_module: { title: "Stealth" } }
+    end.to change { game.rule_modules.order(:title).pluck(:title) }
+      .from(["Combat"]).to(["Combat", "Stealth"])
+
+    expect(response).to redirect_to(game_project_path(game))
+  end
+
+  it "lets an admin add a second module to the same game" do
+    sign_in alice
+
+    post game_project_rule_modules_path(game), params: { rule_module: { title: "Stealth" } }
+    post game_project_rule_modules_path(game), params: { rule_module: { title: "Magic" } }
+
+    expect(game.rule_modules.order(:title).pluck(:title)).to eq(["Combat", "Magic", "Stealth"])
+  end
+
+  it "redirects an unauthenticated visitor to sign in" do
+    expect do
+      post game_project_rule_modules_path(game), params: { rule_module: { title: "Stealth" } }
+    end.not_to change(RuleModule, :count)
+
+    expect(response).to redirect_to(new_user_session_path)
+  end
+
+  it "returns 403 when an arbiter adds a module" do
+    sign_in dave
+
+    expect do
+      post game_project_rule_modules_path(game), params: { rule_module: { title: "Stealth" } }
+    end.not_to change(RuleModule, :count)
+
+    expect(response).to have_http_status(:forbidden)
+  end
+
+  it "shows the add-module form to an admin on the game page" do
+    sign_in alice
+
+    get game_project_path(game)
+
+    expect(response.body).to include(%(action="#{game_project_rule_modules_path(game)}"))
+  end
+
+  it "hides the add-module form from a playtester on the game page" do
+    sign_in carol
+
+    get game_project_path(game)
+
+    expect(response.body).not_to include(%(action="#{game_project_rule_modules_path(game)}"))
+  end
 
   it "returns 403 when a playtester adds a module" do
     sign_in carol

@@ -1499,3 +1499,53 @@ Commit SHA: pending at the time this entry was written.
 Pushed: no.
 
 Left undone: push and confirm PR #3 CI passes.
+
+## 2026-12-03 — Code review fixes for `fill-specification-gaps` (PR #3)
+
+Requested work: apply the five findings from the external code review of `origin/fill-specification-gaps` (`2d4dfae`) — the concurrent-signup crash, the missing 422 page state on draft errors, the repeated `rule_modules` queries, the PR #2 request specs dropped during the merge, and the stale README counts — then verify and record the result.
+
+Files changed:
+
+- `app/models/user.rb`: `assign_studio_on_signup` rescues `ActiveRecord::RecordInvalid` as well as `ActiveRecord::RecordNotUnique`, re-looks-up the studio by lower-cased name, re-raises when no such studio exists, and otherwise joins it as a playtester.
+- `app/controllers/rulebook_versions_controller.rb`: `include GamePage`; `render_draft_error` now calls `load_game_page(game)` instead of setting only `@game_project`, `@public_version` and `@draft`, then renders `game_projects/show` with 422.
+- `app/views/game_projects/show.html.erb`: one `ordered_modules` array is built inside the admin block and reused by the Modules, Draft and Publish cards; the replacement `<select>` filters that array in memory instead of issuing `where.not` inside the `drafts × modules` loop. No `id`, `name`, label or button text changed.
+- `spec/models/user_spec.rb`: second non-transactional race example, `lookups == 1`, which commits the competing studio between the initial lookup and `Studio.create!`'s uniqueness validation.
+- `spec/requests/rulebook_versions_spec.rb`: example proving an invalid draft (blank summary) still renders "Submit feedback" and the admin's own feedback comment.
+- `spec/requests/rule_modules_spec.rb`: restored the PR #2 examples lost in the merge — admin create + redirect, second module on the same game, unauthenticated redirect to `new_user_session_path`, arbiter 403, and add-module form visible to an admin but not a playtester — alongside PR #3's own examples.
+- `README.md`: fresh counts for 2026-12-03 and the PR #3 status/CI run.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- A signup that lost the lookup-to-validation race crashed with an unhandled `ActiveRecord::RecordInvalid`, because a committed duplicate becomes visible to ActiveRecord's uniqueness validator before the `INSERT` can raise `RecordNotUnique`.
+- `RulebookVersionsController#render_draft_error` never went through `GamePage#load_game_page`, so a 422 draft save dropped `@session`, `@feedback` and `@own_feedback`, hiding the feedback form and the "Your feedback" list.
+- The admin game page re-queried `rule_modules` per card and once per module per draft, i.e. `D × M` extra queries per load.
+- The merge with `main` kept only PR #3's `rule_modules_spec.rb` and silently dropped PR #2's coverage, to which the review's fix adds a missing 422 page-state example.
+- The README's test counts predated both the merge and the later commits.
+
+Commands run and printed results:
+
+- `pg_isready`: `/var/run/postgresql:5432 - no response`; started the temporary cluster with `/usr/lib/postgresql/14/bin/pg_ctl -D /tmp/pgdata -o "-k /tmp/pgsocket -p 5432 -c listen_addresses=localhost" -l /tmp/pg.log start`: `server started`; `pg_isready -h localhost -p 5432`: `accepting connections`.
+- `bin/rails db:prepare`: ran the pending migration and printed `== 20261202180000 EnforceSpecificationConstraints: migrated (0.0410s)`.
+- Red check for finding 1: saved the fix with `git diff > /tmp/user_fix.patch`, `git checkout -- app/models/user.rb`, ran `bin/rspec spec/models/user_spec.rb -e "joins the studio when another signup commits before studio validation"` — failed with `Failure/Error: self.studio = Studio.transaction(requires_new: true) { Studio.create!(name: name) }` / `ActiveRecord::RecordInvalid`; re-applied the patch with `git apply`.
+- `bin/rspec spec/models/user_spec.rb`: `8 examples, 0 failures`.
+- `bin/rspec spec/requests/rulebook_versions_spec.rb`: `9 examples, 0 failures`.
+- `bin/rspec spec/requests/rule_modules_spec.rb`: `11 examples, 0 failures`.
+- `bin/rspec`: `142 examples, 0 failures`.
+- `bin/rspec --seed 1`: `142 examples, 0 failures`.
+- `bin/rspec --seed 42`: `142 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:all`: exit 0; `Combined app/ coverage 551 / 569 (96.84%)`.
+- `gh pr view 3 --json ...`: `{"headRefName":"fill-specification-gaps","mergeStateStatus":"CLEAN","number":3,"state":"OPEN","url":"https://github.com/mikufan12345/csci3100-project/pull/3"}`.
+- `gh pr checks 3`: `test pass 59s https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460/job/143400636446`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-03 23:53:09 CST`.
+
+Checks skipped:
+
+- Findings 2–4 were written test-and-fix in the same working tree, so no separate red run was made for the `rulebook_versions_spec.rb` and `rule_modules_spec.rb` examples. The new race example (finding 1) was the only red run.
+- CI was not checked for the new head produced by this slice; the Actions result above belongs to `2d4dfae`.
+
+Commit SHA: pending at the time this entry was written (the local slice commit on `fill-specification-gaps`).
+Pushed: no.
+
+Left undone: push the slice commit and confirm CI on the new PR #3 head.

@@ -5,6 +5,7 @@
 </div>
 
 <% if current_user&.role == User::STUDIO_ADMIN %>
+  <% ordered_modules = @game_project.rule_modules.order(:title).to_a %>
   <section class="card">
     <h2>Game title</h2>
     <%= form_with model: @game_project, url: game_project_path(@game_project), method: :patch, data: { turbo: false } do |f| %>
@@ -40,7 +41,7 @@
       <%= f.submit "Add module" %>
     <% end %>
     <div class="module-list">
-      <% @game_project.rule_modules.order(:title).each do |stored| %>
+      <% ordered_modules.each do |stored| %>
         <% rule_module = (@rename_module&.id == stored.id) ? @rename_module : stored %>
         <div class="module-card">
           <% if rule_module.errors.any? %>
@@ -76,7 +77,7 @@
         <%= f.label :summary, "Summary" %>
         <%= f.text_area :summary %>
       </div>
-      <% @game_project.rule_modules.order(:title).each do |rule_module| %>
+      <% ordered_modules.each do |rule_module| %>
         <div class="choice">
           <%= check_box_tag "module_ids[]", rule_module.id, false, id: "module_ids_#{rule_module.id}" %>
           <%= label_tag "module_ids_#{rule_module.id}", rule_module.title %>
@@ -91,7 +92,7 @@
       <%= form_with url: publish_rulebook_version_path(draft), method: :post, html: { id: "publish_version_#{draft.id}" }, data: { turbo: false } do %>
         <h2>Draft <%= draft.version_number %></h2>
         <p class="summary"><%= draft.summary %></p>
-        <% @game_project.rule_modules.order(:title).each do |rule_module| %>
+        <% ordered_modules.each do |rule_module| %>
           <div class="publish-module">
             <div class="choice">
               <%= check_box_tag "deprecate_ids[]", rule_module.id, false, id: "deprecate_#{draft.id}_#{rule_module.id}" %>
@@ -100,7 +101,7 @@
             <div class="field">
               <%= label_tag "replacement_#{draft.id}_#{rule_module.id}", "Replacement for #{rule_module.title}" %>
               <%= select_tag "replacements[#{rule_module.id}]",
-                             options_for_select([["none", ""]] + @game_project.rule_modules.order(:title).where.not(id: rule_module.id).map { |other| [other.title, other.id] }),
+                             options_for_select([["none", ""]] + ordered_modules.reject { |other| other.id == rule_module.id }.map { |other| [other.title, other.id] }),
                              id: "replacement_#{draft.id}_#{rule_module.id}" %>
             </div>
           </div>

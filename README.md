@@ -53,11 +53,11 @@ bundle exec cucumber
 bundle exec rake test:all
 ```
 
-`bundle exec rake test:all` on this tree, on 2026-12-02, printed:
+`bundle exec rake test:all` on this tree, on 2026-12-03, printed:
 
-- RSpec: 122 examples, 0 failures
-- Cucumber: 80 scenarios (80 passed), 1270 steps (1270 passed), 1m48.485s
-- Combined app/ coverage 534 / 558 (95.70%)
+- RSpec: 142 examples, 0 failures
+- Cucumber: 84 scenarios (84 passed), 1311 steps (1311 passed)
+- Combined app/ coverage 551 / 569 (96.84%)
 
 That run is local. It is not a GitHub Actions run.
 
@@ -88,7 +88,8 @@ Each studio seed includes one game, two modules, one public version that include
 - Repository: https://github.com/mikufan12345/csci3100-project
 - Last pushed commit with a recorded Actions run: `9fd01b1`
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
-- Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), on branch `fill-specification-gaps`. That branch has been pushed. CI runs on pull requests and on pushes to `main`, so this branch has no Actions run until a pull request exists.
+- Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), plus the review fixes on branch `fill-specification-gaps`. The branch is pushed as PR #3: https://github.com/mikufan12345/csci3100-project/pull/3 (open, merge state `CLEAN`).
+- PR #3 CI for head `2d4dfae`: https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test` passed, 59s).
 - Deployed URL: none recorded.
 
 ## TDD example

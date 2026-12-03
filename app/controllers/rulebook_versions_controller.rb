@@ -1,4 +1,6 @@
 class RulebookVersionsController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def show
@@ -82,8 +84,7 @@ class RulebookVersionsController < ApplicationController
   end
 
   def render_draft_error(game, version)
-    @game_project = game
-    @public_version = game.rulebook_versions.find_by(status: RulebookVersion::STATUS_PUBLIC)
+    load_game_page(game)
     @draft = version
     render "game_projects/show", status: :unprocessable_entity
   end
