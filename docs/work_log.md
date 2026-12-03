@@ -1545,7 +1545,7 @@ Checks skipped:
 - Findings 2–4 were written test-and-fix in the same working tree, so no separate red run was made for the `rulebook_versions_spec.rb` and `rule_modules_spec.rb` examples. The new race example (finding 1) was the only red run.
 - CI was not checked for the new head produced by this slice; the Actions result above belongs to `2d4dfae`.
 
-Commit SHA: pending at the time this entry was written (the local slice commit on `fill-specification-gaps`).
+Commit SHA: `c3c44d91d8bcdf8f64f9746ba1100584c3df83ef` (local slice commit on `fill-specification-gaps`).
 Pushed: no.
 
 Left undone: push the slice commit and confirm CI on the new PR #3 head.
