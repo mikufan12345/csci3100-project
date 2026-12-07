@@ -97,6 +97,21 @@ RSpec.describe "feedback list and visibility", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "keeps earlier feedback on the page when a new note is rejected" do
+    sign_in carol
+    logged = session!(carol, current, minutes: 40, scenarios: 2)
+    feedback!(logged, combat, comments: "Keep this note on the page.")
+
+    post "/playtest_sessions/#{logged.id}/feedbacks", params: {
+      feedback: { rule_module_id: combat.id, severity: 2, comments: "" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Comments can&#39;t be blank")
+    expect(response.body).to include("Keep this note on the page.")
+    expect(response.body).to include("Your feedback")
+  end
+
   it "returns 404 when a playtester gives feedback on a foreign studio's session" do
     foreign_game = game!(dragon, "Lorebreakers")
     foreign_version = version!(foreign_game, number: 1, status: 1)

@@ -125,15 +125,22 @@
 
   <section class="card">
     <h2>Log a session</h2>
+    <% if @session&.errors&.any? %>
+      <ul class="errors">
+        <% @session.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    <% end %>
     <%= form_with url: rulebook_version_playtest_sessions_path(@public_version), scope: :playtest_session, data: { turbo: false } do |f| %>
       <div class="split">
         <div class="field">
           <%= f.label :playtime_minutes, "Playtime minutes" %>
-          <%= f.number_field :playtime_minutes %>
+          <%= f.number_field :playtime_minutes, value: (@session&.errors&.any? ? @session.playtime_minutes : nil) %>
         </div>
         <div class="field">
           <%= f.label :scenarios_completed, "Scenarios completed" %>
-          <%= f.number_field :scenarios_completed %>
+          <%= f.number_field :scenarios_completed, value: (@session&.errors&.any? ? @session.scenarios_completed : nil) %>
         </div>
       </div>
       <%= f.submit "Log session" %>

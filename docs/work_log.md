@@ -1592,3 +1592,47 @@ Commit SHA: `a379fb25a686245ac4ccbd2f3c0b408feefd2476` (this entry's commit on `
 Pushed: the code commits are pushed as `2d4dfae..3e95495`; this entry's commit is pushed separately.
 
 Left undone: nothing.
+
+## 2026-12-07 — Fix the four findings from the merged PR #3 review
+
+Requested work: fix the four issues found in the review of merged PR #3 (`041f54f`) and document them.
+
+The four findings:
+
+1. Overlapping "Save draft" requests can both pass the version-number uniqueness check. The loser then raises `ActiveRecord::RecordNotUnique` from the new `(game_project_id, version_number)` index. `RulebookVersionsController#create` only rescued `RecordInvalid`, so the admin got a 500. The unique index still held; no duplicate version was stored.
+2. `RulebookInclusion` froze the module set only `on: :create`, and it trusted the in-memory `status`. Marking a public version as draft without saving it, updating `rule_module_id`, moving the inclusion onto or off a published version, or calling `destroy` on the inclusion itself could change a published module set.
+3. The game page lists "Your feedback" from `@own_feedback`, which only `GamePage#load_game_page` assigns. A rejected feedback submit and a rejected session log re-rendered `game_projects/show` without that assign, so the list disappeared. The session form also dropped the typed numbers and showed no error.
+4. `replacement_params` called `reject` on any non-hash `replacements` value. An admin POST of `replacements=foo` raised `NoMethodError` (500). The publish service used to turn that shape into a 422.
+
+Files changed:
+
+- `app/controllers/rulebook_versions_controller.rb`: rescue `RecordNotUnique` and re-render the draft page with 422. A `replacements` value that is not a hash or `ActionController::Parameters` is rejected with 422 and the same "module ids must be positive integers" message. Blank "none" replacement ids are still stripped.
+- `app/models/rulebook_inclusion.rb`: the freeze runs on create and update, and it reads the stored status rather than the in-memory one. A direct `destroy` of an inclusion on a non-draft version is aborted. Destroying the version or the module may still remove the join row, because that parent is going away.
+- `app/controllers/feedbacks_controller.rb` and `app/controllers/playtest_sessions_controller.rb`: both 422 paths call `load_game_page`, then put the rejected session and feedback back so the form errors stay and "Your feedback" remains.
+- `app/views/game_projects/show.html.erb`: a rejected session log shows its errors and keeps the typed playtime and scenario count. A successful visit still shows an empty log form.
+- `spec/models/rulebook_inclusion_spec.rb`, `spec/requests/rulebook_versions_spec.rb`, `spec/requests/feedbacks_spec.rb`, `spec/requests/playtest_sessions_spec.rb` (new): examples for the four findings.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The version-number index is the right constraint. The request that loses the race should see the draft form, not a 500.
+- Story 1 says a version's module set stays put once it leaves draft. The old check did not cover update, destroy, or an in-memory status change.
+- The new "Your feedback" list is part of the game page. A Business Rule 1 rejection must not hide notes the playtester already submitted.
+- Invalid publish input is a 422. A scalar `replacements` value is invalid input.
+
+Commands run and printed results:
+
+- Red run, before the application changes: `bin/rspec spec/models/rulebook_inclusion_spec.rb spec/requests/rulebook_versions_spec.rb spec/requests/feedbacks_spec.rb spec/requests/playtest_sessions_spec.rb --format documentation`. `33 examples, 9 failures`. The nine failures were the new examples. The recorded causes were `expected ... not to be valid`, `expected false got true` on inclusion update and destroy, `ActiveRecord::RecordNotUnique` from `rulebook_versions_controller.rb:29`, `undefined method reject for an instance of String`, and the two 422 pages missing "Your feedback" (the session page also missing "Playtime minutes must be greater than or equal to 0").
+- After the fixes, the same `bin/rspec` command: `33 examples, 0 failures`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 3.73 seconds (files took 6.5 seconds to load)`, `153 examples, 0 failures`. Cucumber: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`, `0m51.715s`. Gate: `Combined app/ coverage 581 / 600 (96.83%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 15:43:30 +08:00`.
+
+Checks skipped:
+
+- No graphical browser. The request specs checked the 422 HTML, including the session error text, `value="-1"`, and "Your feedback".
+- No commit and no push, so there is no Actions URL for this working tree.
+
+Commit SHA: none. This entry was written before any commit of these edits.
+Pushed: no.
+
+Left undone: commit and push these fixes. Render deploy and the course video remain undone.

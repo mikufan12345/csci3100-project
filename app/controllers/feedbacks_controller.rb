@@ -1,4 +1,6 @@
 class FeedbacksController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def create
@@ -8,8 +10,11 @@ class FeedbacksController < ApplicationController
     if @feedback.save
       redirect_to game_project_path(@session.rulebook_version.game_project)
     else
-      @game_project = @session.rulebook_version.game_project
-      @public_version = @game_project.rulebook_versions.find_by(status: 1)
+      rejected_feedback = @feedback
+      rejected_session = @session
+      load_game_page(rejected_session.rulebook_version.game_project)
+      @session = rejected_session
+      @feedback = rejected_feedback
       render "game_projects/show", status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordNotFound

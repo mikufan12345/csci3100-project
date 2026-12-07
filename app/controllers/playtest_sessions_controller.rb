@@ -1,4 +1,6 @@
 class PlaytestSessionsController < ApplicationController
+  include GamePage
+
   before_action :authenticate_user!
 
   def create
@@ -11,8 +13,9 @@ class PlaytestSessionsController < ApplicationController
     if @session.save
       redirect_to game_project_path(version.game_project)
     else
-      @game_project = version.game_project
-      @public_version = @game_project.rulebook_versions.find_by(status: 1)
+      rejected_session = @session
+      load_game_page(version.game_project)
+      @session = rejected_session
       @feedback = nil
       render "game_projects/show", status: :unprocessable_entity
     end
