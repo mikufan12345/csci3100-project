@@ -63,6 +63,18 @@ Feature: Log a session and submit feedback
     When "carol@example.com" opens version 1 of "Lorebreakers"
     Then the response is a 404
 
+  Scenario: A playtester reads their own feedback from the game page
+    Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
+    And "carol@example.com" left unreviewed feedback "Keep this sentence." on "Combat" of "Gloomhaven Remix" with severity high
+    And a playtester "frank@example.com" in the studio "Neon Dice Co."
+    When "frank@example.com" opens the game "Gloomhaven Remix"
+    Then she does not see "Keep this sentence."
+    When "carol@example.com" opens the game "Gloomhaven Remix"
+    Then she sees "Keep this sentence."
+    When she follows "Keep this sentence."
+    Then she sees "Keep this sentence."
+    And she sees "high"
+
   Scenario: Submitted comments cannot be replaced
     Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
     And "carol@example.com" left unreviewed feedback "Keep this sentence." on "Combat" of "Gloomhaven Remix" with severity high

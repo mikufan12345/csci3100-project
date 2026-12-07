@@ -36,6 +36,58 @@ Feature: Studio isolation
     When alice signs in and creates the game ""
     Then the studio "Neon Dice Co." does not list a game ""
 
+  Scenario: A studio admin renames a game in their studio
+    Given the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When alice signs in and renames "Gloomhaven Remix" to "Gloomhaven Revised"
+    Then the studio "Neon Dice Co." lists a game "Gloomhaven Revised"
+    And the studio "Neon Dice Co." does not list a game "Gloomhaven Remix"
+
+  Scenario: A blank rename is rejected
+    Given the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When alice signs in and renames "Gloomhaven Remix" to ""
+    Then the response is a 422
+    And the studio "Neon Dice Co." lists a game "Gloomhaven Remix"
+
+  Scenario: A playtester cannot rename a game
+    Given a playtester "carol@example.com" in the studio "Neon Dice Co."
+    And the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When carol tries to rename "Gloomhaven Remix" to "Stolen Title"
+    Then the response is a 403
+    And the studio "Neon Dice Co." lists a game "Gloomhaven Remix"
+
+  Scenario: An admin cannot rename another studio's game
+    Given the studio "Dragon's Lair Designs" has a game "Lorebreakers"
+    When alice tries to rename "Lorebreakers" to "Taken"
+    Then the response is a 404
+    And the studio "Dragon's Lair Designs" lists a game "Lorebreakers"
+
+  Scenario: A studio admin adds a module and renames it
+    Given the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When alice signs in and adds the module "Combat" to "Gloomhaven Remix"
+    Then "Gloomhaven Remix" includes the module "Combat"
+    When alice signs in and renames the module "Combat" of "Gloomhaven Remix" to "Melee"
+    Then "Gloomhaven Remix" includes the module "Melee"
+    And "Gloomhaven Remix" does not include the module "Combat"
+
+  Scenario: A blank module title is rejected
+    Given the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When alice signs in and adds the module "" to "Gloomhaven Remix"
+    Then the response is a 422
+    And she sees "Title can't be blank"
+
+  Scenario: A playtester cannot add a module
+    Given a playtester "carol@example.com" in the studio "Neon Dice Co."
+    And the studio "Neon Dice Co." has a game "Gloomhaven Remix"
+    When carol tries to add the module "Sneaky" to "Gloomhaven Remix"
+    Then the response is a 403
+    And "Gloomhaven Remix" does not include the module "Sneaky"
+
+  Scenario: An admin cannot add a module to another studio's game
+    Given the studio "Dragon's Lair Designs" has a game "Lorebreakers"
+    When alice tries to add the module "Taken" to "Lorebreakers"
+    Then the response is a 404
+    And "Lorebreakers" does not include the module "Taken"
+
   Scenario: Game search stays inside the studio and filters by title
     Given the studio "Neon Dice Co." has a game "Gloomhaven Remix"
     And the studio "Neon Dice Co." has a game "Quiet Dice"

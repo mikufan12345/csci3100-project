@@ -104,6 +104,22 @@ RSpec.describe "draft creation", type: :request do
     expect(draft.rulebook_inclusions.count).to eq(2)
   end
 
+  it "keeps the session and own feedback when a blank draft is rejected" do
+    public_version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+    logged = session!(alice, public_version)
+    feedback!(logged, combat, comments: "Still visible after the failed save.", severity: 1)
+
+    post "/game_projects/#{game.id}/rulebook_versions", params: {
+      rulebook_version: { summary: "" },
+      module_ids: [combat.id]
+    }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Summary can&#39;t be blank")
+    expect(response.body).to include("Submit feedback")
+    expect(response.body).to include("Still visible after the failed save.")
+  end
+
   it "does not archive the public version when a draft save fails" do
     public_version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
 

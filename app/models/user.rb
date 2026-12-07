@@ -43,8 +43,20 @@ class User < ApplicationRecord
       self.studio = existing
       self.role = User::PLAYTESTER # no self-promotion into existing studios
     else
-      self.studio = Studio.create!(name: name)
-      self.role = User::STUDIO_ADMIN # first user founds the studio
+      begin
+        # Savepoint: a unique violation must not abort the signup transaction.
+        self.studio = Studio.transaction(requires_new: true) { Studio.create!(name: name) }
+        self.role = User::STUDIO_ADMIN # first user founds the studio
+      rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+        # Either the INSERT lost a unique race, or a signup committed the same
+        # name between our lookup and Studio.create!'s uniqueness validation.
+        # Both mean the studio now exists: join it instead of failing signup.
+        existing = Studio.where("LOWER(name) = ?", name.downcase).first
+        raise unless existing
+
+        self.studio = existing
+        self.role = User::PLAYTESTER
+      end
     end
   end
 end

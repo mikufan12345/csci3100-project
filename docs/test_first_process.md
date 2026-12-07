@@ -18,7 +18,7 @@ Both layers stay. Cucumber proves the path a player or arbiter uses. RSpec prove
 4. Run the whole suite. Earlier green scenarios must stay green.
 5. Commit the implementation. Message: `feat: <same story or rule>`.
 
-Business Rule 1 is the iteration the README will cite. Its red side is `803628e` (`features/session_validation.feature` and the playtime examples in `spec/models/feedback_spec.rb`). Its green side is `33179ca`. The tenancy work in `c8dcdf9` landed tests and code together, so it is not this example. The run record is `docs/work_log.md`.
+Business Rule 1 is the iteration the README cites. Its red side is `803628e` (`features/session_validation.feature` and the playtime examples in `spec/models/feedback_spec.rb`). Its green side is `33179ca`. The tenancy work in `c8dcdf9` landed tests and code together, so it is not this example. The run record is `docs/work_log.md`.
 
 ## What was added
 
@@ -130,8 +130,8 @@ This is the shape every later slice follows, and it is the pair the README must 
 
 1. The red run failed on the missing gate. The red commit is `803628e`.
 2. The validation uses the two exact sentences. A session below the gate still saves. After a feedback row exists, playtime and scenario count do not change.
-3. `features/session_validation.feature` then passed. The green commit is `33179ca`. It was not pushed, so there is no Actions URL yet.
-4. The README still has to name Story 2, BR1, both SHAs, the two commands, and the Actions URL of the green commit after it is pushed.
+3. `features/session_validation.feature` then passed. The green commit is `33179ca`. It is on `origin/main`. No Actions run uses `33179ca` as its head. The failed red run is https://github.com/mikufan12345/csci3100-project/actions/runs/45581944017. The latest recorded green run that contains this commit is https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 for `9fd01b1`.
+4. The README names Story 2, BR1, both SHAs, and the two commands. It does not invent an Actions URL whose head is `33179ca`.
 
 `bundle exec rake test:all` was not run for this slice. The counts and the commands are in `docs/work_log.md`.
 

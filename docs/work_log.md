@@ -1107,44 +1107,219 @@ Pushed: no.
 
 Left undone: retry the Render deploy after setting `SECRET_KEY_BASE`; verify `/up`; #9 README and #11 Render/Puma worker verification remain.
 
-## 2026-12-02 — Admin can create rule modules from the game page
+## 2026-12-02 — Fill the remaining specification gaps
 
-Requested work: a user must be able to create a rule module through the app. A brand-new game had no way to gain a module, which blocked saving a draft ("select at least one module belonging to this game").
+Requested work: complete the rest of the alignment review and fill the gaps that were still open after `9fd01b1`.
+
+Red commit: none. The new scenarios and the implementation landed in the same working tree, so this slice was not committed red. The graded red/green pair is still `803628e` / `33179ca`.
 
 Files changed:
 
-- `features/create_rule_modules.feature` (new): red Cucumber feature for admin create, blank title, playtester forbidden, foreign studio 404.
-- `features/step_definitions/playtest_steps.rb`: steps for posting a module and asserting a game's module list.
-- `spec/requests/rule_modules_spec.rb` (new): red request examples for create, blank title, playtester and arbiter 403, foreign game 404, form visibility by role, and multiple modules.
-- `config/routes.rb`: nested `rule_modules#create` under `game_projects`.
-- `app/controllers/rule_modules_controller.rb` (new): scoped create using `find_in_studio` + `authorize_role!(STUDIO_ADMIN)`; re-renders the game page with 422 on invalid input.
-- `app/models/rule_module.rb`: `validates :title, presence: true`.
-- `app/views/game_projects/show.html.erb`: "Rule modules" form for admins with error display; the existing draft module checkboxes now have something to select.
+- `app/controllers/game_projects_controller.rb`: game rename, and the signed-in user's own feedback on the game page.
+- `app/controllers/rule_modules_controller.rb` (new): admin create and rename of modules, scoped to the studio.
+- `app/controllers/rulebook_versions_controller.rb`: drop blank replacement ids so the publish form's "none" option does not reject the publish.
+- `app/models/studio.rb`, `app/models/user.rb`, `app/models/rule_module.rb`, `app/models/rulebook_version.rb`, `app/models/rulebook_inclusion.rb`, `app/models/escalation.rb`: presence and uniqueness validations, module freeze on non-draft versions, signup race rescue for a duplicate studio name, escalation priority default 1, and a distinct-playtester count that includes archived unlinked rows.
+- `app/views/game_projects/show.html.erb`, `app/views/layouts/application.html.erb`: rename and module forms, deprecate/replacement controls on publish, own-feedback links, and the course-demo label.
+- `config/routes.rb`: game update and nested module create/update.
+- `db/migrate/20261202180000_enforce_specification_constraints.rb`, `db/schema.rb`: nulls, checks, unique indexes, and escalation priority default 1. No plpgsql triggers.
+- `db/seeds.rb`: inclusions are added while version 1 is still a draft.
+- `render.yaml`: `WEB_CONCURRENCY=1`.
+- Features and specs for rename, module edit, publish-from-the-page, the escalation report count, the course-demo label, and the schema constraints.
+- `spec/support/playtest_fixtures.rb`: inclusions on a non-draft version are created by flipping that version to draft for the insert only.
+- `README.md`, `Agents.md`, `docs/test_first_process.md`, `docs/code_review_implementation_plan.md`, `docs/work_log.md`.
+
+Why:
+
+- The review found Stories 1–3 and BR1–BR4 already matched the spec, and the submission package did not: no README, no course-demo label, no game or module rename screen, and the publish button did not send deprecation or replacement.
+- The escalation report under-counted when an archived row had helped reach three users and stayed unlinked.
+- Triggers were not added because `schema.rb` cannot reload them. The constraints that `schema.rb` can keep were added instead.
+
+Commands run and printed results:
+
+- `bundle exec rake test:all` (Ruby 3.3.8), exit 0. That task runs RSpec, then Cucumber, then the coverage gate. Separate `bin/rspec` and `bundle exec cucumber` invocations were not made.
+- RSpec, printed by that task: `122 examples, 0 failures`. `Finished in 5.07 seconds (files took 15.98 seconds to load)`.
+- Cucumber, printed by that task: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `1m48.485s`.
+- Coverage gate: `Combined app/ coverage 534 / 558 (95.70%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 17:15:18 +08:00`. That clock read was taken after the suite exited.
+
+Checks skipped:
+
+- A desktop browser was not opened. Cucumber drove the new screens (rename, module add and rename, publish with deprecate and replacement, own-feedback link, course-demo label).
+- Render was not deployed. `/up` was not requested against a hosted service.
+- The course video was not recorded.
+- Nothing was pushed. There is no Actions URL for this working tree.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: push this commit and record its Actions URL; deploy and verify `/up` on Render; record the 2–3 minute video from that deployed commit. `config/master.key` remains in history before `fd05dea`. Cross-table triggers stay declined.
+
+## 2026-12-02 — Record the gap-fill SHA
+
+The entry above was written before its commit existed. The commit is `08c62e7`, message `feat: fill the remaining specification gaps`. `README.md` now names that SHA. Pushed: no.
+
+No tests were run for this line. The suite result remains the `bundle exec rake test:all` output in the entry above.
+
+Left undone: the same items as that entry. This follow-up was not pushed, so `08c62e7` still has no Actions URL.
+
+## 2026-12-02 — Push the gap-fill branch
+
+Requested work: open a pull request and push.
+
+Pushed: yes. Branch `fill-specification-gaps` was pushed to `origin` with `08c62e7` and `3d4d091`. Local `main` was not pushed. `git rev-list --left-right --count` before this note was `2 0` against `origin/main`.
+
+Pull request: not created.
+
+- `github__create_pull_request` returned `403 Resource not accessible by integration`.
+- The stored HTTPS Git credential is `cuhk-student`. `POST /repos/mikufan12345/csci3100-project/pulls` returned `422` with `must be a collaborator`.
+- `ssh -T git@github.com` authenticated as `mosesmtwong`, which is the account that could push. No API token for that account is stored, so the pull request could not be opened from here.
+- Compare page: https://github.com/mikufan12345/csci3100-project/pull/new/fill-specification-gaps
+
+Commands run:
+
+- `git push -u origin fill-specification-gaps`: `* [new branch] fill-specification-gaps -> fill-specification-gaps`.
+- Unauthenticated `GET /repos/mikufan12345/csci3100-project/actions/runs?branch=fill-specification-gaps`: `total_count` 0. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so a branch push alone does not start CI.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- Render was not deployed.
+
+Left undone: open the pull request as `mosesmtwong`. After it exists, record its URL and the Actions run. Deploy and the course video remain undone.
+
+## 2026-12-02 — Restyle the playtesting screens
+
+Requested work: make the UI prettier. The pages were plain headings and form controls.
+
+Files changed:
+
+- `app/assets/stylesheets/playtest.css` (new): felt-green header, paper background, cards, game tiles, pills, and form controls.
+- `app/views/layouts/application.html.erb`: header, navigation, and flash messages. The course-demo sentence stays.
+- Game, feedback, escalation, rulebook, sign-up, and log-in views: the same labels, ids, and button text, placed in cards.
+
+Why:
+
+- The visible controls were unstyled Rails defaults. Labels and button names used by Cucumber were left unchanged.
+
+Commands run and printed results:
+
+- `bundle exec cucumber --format progress`: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `2m11.918s`.
+- Chrome headless on `http://127.0.0.1:3000`: signed in as `neon-admin@example.com`, opened Games, searched `Gloom`, opened Gloomhaven Remix, Feedback, Escalations, and a 390px-wide Games page. The header, cards, search, module rename, draft, public rulebook, and session form rendered.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 17:42:21 +08:00`.
+
+Checks skipped:
+
+- `bin/rspec` and `bundle exec rake test:all` were not run. The change is presentation. Cucumber still passed.
+
+Commit SHA: none at the time this entry was written.
+Pushed: no.
+
+Left undone: push this restyle. The pull request is still unopened.
+
+## 2026-12-02 — Fix the review on pull request 3
+
+Requested work: read the review comment on the manually opened pull request and fix it. The comment is https://github.com/mikufan12345/csci3100-project/pull/3#issuecomment-7341550989 by mikufan12345.
+
+The earlier restyle entry above was true when it was written. It is now stale. The restyle commit is `4774730` (`4774730bcdcfddb1aae4e80e51a139695b0cbf05`) and was pushed as `b0f5a0c..4774730`. Pull request 3 is https://github.com/mikufan12345/csci3100-project/pull/3. This entry does not rewrite that paragraph.
+
+Files changed:
+
+- `app/models/user.rb`: the new-studio insert runs in `Studio.transaction(requires_new: true)` so a unique violation does not abort the signup transaction. The `RecordNotUnique` rescue still joins the existing studio as a playtester.
+- `app/controllers/concerns/game_page.rb` (new): shared `load_game_page` for the game screen and for 422 re-renders.
+- `app/controllers/game_projects_controller.rb`: uses that helper.
+- `app/controllers/rule_modules_controller.rb`: a failed create resets the association and reloads the page. A failed rename keeps the invalid title on that module only. Labels and buttons stay on the saved title.
+- `app/controllers/escalations_controller.rb` and `app/views/escalations/index.html.erb`: one grouped playtester count, looked up by module and severity. A missing pair shows 0. `Escalation#distinct_playtester_count` stays.
+- `app/views/game_projects/show.html.erb` and `app/views/layouts/application.html.erb`: a blank rename keeps the saved game name in the heading and the document title.
+- `spec/models/user_spec.rb`, `spec/requests/rule_modules_spec.rb` (new), `spec/requests/escalations_spec.rb`, `spec/requests/game_projects_spec.rb`.
+
+Why:
+
+- On PostgreSQL a unique violation inside the signup transaction aborted the transaction, so the re-find could not see the studio that won the race.
+- A failed module create or rename dropped the session and feedback, and a failed rename put the error on the add form.
+- The escalation index called the count method once per row.
+- A blank game title cleared the heading. The layout ignored `content_for :title`.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/models/user_spec.rb:51 spec/requests/rule_modules_spec.rb:38 --format documentation`: `2 examples, 0 failures`.
+- `bundle exec rake test:all` exit 0. RSpec: `Finished in 5.04 seconds (files took 11.32 seconds to load)`, `130 examples, 0 failures`. Cucumber: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`, `1m16.248s`. Gate: `Combined app/ coverage 549 / 567 (96.83%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 18:07:17 +08:00`.
+
+The RSpec-only line `568 / 594 (95.62%)` and the Cucumber-only line `549 / 567 (96.82%)` printed during that same rake run. They are not the gate number.
+
+Checks skipped:
+
+- No graphical browser. Request specs checked the 422 HTML, and Cucumber drove the pages.
+- No reply was posted on the pull request.
+- No Actions URL. These edits are not committed, so CI has not run for them.
+
+Commit SHA: none at the time this entry was written. HEAD is still `4774730`.
+Pushed: no.
+
+Left undone: commit and push this review fix. Render deploy and the course video remain undone.
+
+## 2026-12-02 — Record the review-fix commit
+
+Requested work: commit and push the review fixes from the entry above.
+
+Files changed: `docs/work_log.md` only. The code commit is the one named below.
+
+Commands run and printed results:
+
+- `git commit`: `be74e6c89c1834c45e24f2160ad8f6bb55e7604b`, subject `fix: address the review on the gap-fill pull request`.
+- `git push origin fill-specification-gaps`: `4774730..be74e6c  fill-specification-gaps -> fill-specification-gaps`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-02 18:09:47 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this note. The suite result is in the entry above.
+- No Actions URL yet.
+
+Commit SHA of the review fix: `be74e6c89c1834c45e24f2160ad8f6bb55e7604b`.
+Pushed: yes.
+
+This note's own commit SHA is not known at the time it is written.
+
+Left undone: an Actions run for this push, Render deploy, and the course video.
+
+## 2026-12-02 — Fix PR #3 CI studio-name collisions
+
+Requested work: apply and push a fix for PR #3's failing CI caused by order-dependent studio-name collisions after the new case-insensitive uniqueness constraint.
+
+Files changed:
+
+- `spec/support/playtest_fixtures.rb`: `studio!` reuses an existing case-insensitive studio before creating one, so a committed leftover name no longer breaks every later example.
+- `spec/models/user_spec.rb`: spec-local studio setup uses `studio!`; the non-transactional race example cleans up all committed race-table studios as well as its own user/studio.
+- `spec/models/studio_spec.rb`: uniqueness setup uses `studio!` rather than direct `Studio.create!`.
 - `docs/work_log.md`: this entry.
 
 Why:
 
-- The spec gives studio admins responsibility for managing modules, but the app had no route, controller, or form for creating them. Users who founded a studio and created a game were stuck.
-- The new controller follows the existing tenancy pattern: find the game inside `current_user.studio` (404 for foreign ids) and gate the action through `authorize_role!` (403 for non-admins).
+- CI failed with 130 examples / 108 failures; every cascade failure came from `Studio.create!(name: "Neon Dice Co.")` raising `Name has already been taken`.
+- PR #3 introduced a case-insensitive unique studio-name index and a race spec on a separate PG connection. If a prior example committed a shared studio name outside RSpec's transaction, later examples with hardcoded names failed.
+- The fix removes the shared-name dependency and tightens cleanup without changing application behavior.
 
 Commands run and printed results:
 
-- Red `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 8 failures` (`undefined method 'game_project_rule_modules_path'`).
-- Red `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 failed)`, `40 steps (4 failed, 8 skipped, 28 passed)`.
-- Green `bin/rspec spec/requests/rule_modules_spec.rb`: `8 examples, 0 failures`.
-- Green `bundle exec cucumber features/create_rule_modules.feature`: `4 scenarios (4 passed)`, `40 steps (40 passed)`.
-- `bin/rspec`: `121 examples, 0 failures`.
-- `bundle exec cucumber`: `74 scenarios (74 passed)`, `1199 steps (1199 passed)`, 0m39.363s.
-- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 17:03:07 CST`.
+- GitHub Actions run `46858375957`: `test RSpec 130 examples, 108 failures`; first failures were `Validation failed: Name has already been taken`; PostgreSQL log showed `duplicate key value violates unique constraint "index_studios_on_lower_name"` for `race table 21903a30`.
+- `RAILS_ENV=test bin/rails db:test:prepare`: exit 0.
+- `bin/rspec --seed 1`: `130 examples, 0 failures`.
+- `bin/rspec --seed 42`: `130 examples, 0 failures`.
+- `bin/rspec --seed 1433`: `130 examples, 0 failures`.
+- `bin/rspec --seed 9999`: `130 examples, 0 failures`.
+- `bin/rspec --seed 20261202`: `130 examples, 0 failures`.
+- `bundle exec cucumber`: `80 scenarios (80 passed)`, `1270 steps (1270 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:29:41 CST`.
 
 Checks skipped:
 
-- CI has not been checked for these commits; local suites are green.
+- No GitHub Actions result was registered for `ec2a5fa` while PR #3 was conflicting with `main`.
 
-Commit SHA: red `bc3fc8c`, green `62faee2`.
-Pushed: yes (`origin/feature/create-rule-modules`).
+Commit SHA: `ec2a5fa` (agent-authored cherry-pick onto PR #3).
+Pushed: yes (`origin/fill-specification-gaps`, PR #3).
 
-Left undone: CI verification remains for these commits.
+Left undone: resolve PR #3's conflicts with the merged `main` and confirm the new Actions run passes.
 
 ## 2026-12-02 — Code review fixes for rule module creation
 
@@ -1248,3 +1423,172 @@ Commit SHA: `def853e`.
 Pushed: yes (`origin/feature/create-rule-modules`, PR #2).
 
 Left undone: merge PR #2 into `main` and verify CI after the merge.
+
+## 2026-12-02 — Resolve PR #3 conflicts with merged main
+
+Requested work: merge the latest `main` (which now contains PR #1 and PR #2) into PR #3 and resolve the conflicts so GitHub can run PR checks again.
+
+Files changed:
+
+- `app/controllers/rule_modules_controller.rb`: kept PR #3's version with `GamePage`, module rename action, and `load_game_page` 422 re-render.
+- `app/views/game_projects/show.html.erb`: kept PR #3's restyled page with game rename, module add/rename, publish deprecation/replacement controls, and own-feedback list.
+- `app/views/layouts/application.html.erb`: kept PR #3's header with the course-demonstration label and consolidated nav, including the Games home link from PR #1.
+- `config/routes.rb`: kept PR #3's game `update` and nested module `create`/`update` routes.
+- `spec/requests/rule_modules_spec.rb`: kept PR #3's request specs for create, rename, permissions, and failed-write page contents.
+- `docs/work_log.md`: preserved PR #3 entries and merged-in PR #2 entries; corrected the collision-fix SHA/push status and removed an orphaned fragment.
+- Added already-merged `features/create_rule_modules.feature`, `spec/requests/navigation_spec.rb`, and step-definition changes from `main`.
+
+Why:
+
+- PR #3 was marked `CONFLICTING` / `DIRTY`, so GitHub could not build the PR merge ref and reported no checks.
+- The conflicts were caused by PR #1 (navigation/work log) and PR #2 (module creation) merging into `main` after PR #3 had branched.
+- PR #3's versions supersede PR #2's simpler module-creation code, so the resolution keeps PR #3's richer implementation while preserving all historical work-log entries.
+
+Commands run and printed results:
+
+- `git fetch origin --prune`: updated `main` from `e23bb3e` to `66c2205`.
+- `git merge origin/main --no-edit`: conflicts in `app/controllers/rule_modules_controller.rb`, `app/views/game_projects/show.html.erb`, `app/views/layouts/application.html.erb`, `config/routes.rb`, `docs/work_log.md`, and `spec/requests/rule_modules_spec.rb`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:38:10 CST`.
+
+Checks run after resolving the behavioral conflict:
+
+- `bin/rspec`: `134 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- PR #1's signed-out navigation example was narrowed to reject the signed-in "Games" tab; PR #3's branded header link to the public landing page remains intact.
+
+Checks skipped:
+
+- No GitHub Actions result exists for this merge commit yet.
+
+Commit SHA: pending at the time this entry was written.
+Pushed: no.
+
+Left undone: commit, push, and confirm PR #3's CI runs.
+
+## 2026-12-02 — Fix PR #3 CI blank-title spec after merge
+
+Requested work: fix the single RSpec failure in the first CI run after merging `main` into PR #3.
+
+Files changed:
+
+- `spec/requests/game_projects_spec.rb`: blank-title create example now asserts that the POST does not increase the studio's game count instead of asserting the studio has no games at all.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- CI `46863557403` failed with `134 examples, 1 failure`: `game project permissions rejects a blank title` expected `neon.game_projects` to be empty, but an order-dependent leftover game existed.
+- The business rule is that the rejected POST creates no game; it does not require the studio to be empty.
+
+Commands run and printed results:
+
+- `gh run view 46863557403 --log`: `134 examples, 1 failure`, failed example `spec/requests/game_projects_spec.rb:25`.
+- `bin/rspec --seed 1`: `134 examples, 0 failures`.
+- `bin/rspec --seed 42`: `134 examples, 0 failures`.
+- `bin/rspec --seed 1337`: `134 examples, 0 failures`.
+- `bin/rspec --seed 9999`: `134 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 549 / 567 (96.83%)`, exit 0.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-02 18:47:30 CST`.
+
+Checks skipped:
+
+- No GitHub Actions result exists for this commit yet.
+
+Commit SHA: pending at the time this entry was written.
+Pushed: no.
+
+Left undone: push and confirm PR #3 CI passes.
+
+## 2026-12-03 — Code review fixes for `fill-specification-gaps` (PR #3)
+
+Requested work: apply the five findings from the external code review of `origin/fill-specification-gaps` (`2d4dfae`) — the concurrent-signup crash, the missing 422 page state on draft errors, the repeated `rule_modules` queries, the PR #2 request specs dropped during the merge, and the stale README counts — then verify and record the result.
+
+Files changed:
+
+- `app/models/user.rb`: `assign_studio_on_signup` rescues `ActiveRecord::RecordInvalid` as well as `ActiveRecord::RecordNotUnique`, re-looks-up the studio by lower-cased name, re-raises when no such studio exists, and otherwise joins it as a playtester.
+- `app/controllers/rulebook_versions_controller.rb`: `include GamePage`; `render_draft_error` now calls `load_game_page(game)` instead of setting only `@game_project`, `@public_version` and `@draft`, then renders `game_projects/show` with 422.
+- `app/views/game_projects/show.html.erb`: one `ordered_modules` array is built inside the admin block and reused by the Modules, Draft and Publish cards; the replacement `<select>` filters that array in memory instead of issuing `where.not` inside the `drafts × modules` loop. No `id`, `name`, label or button text changed.
+- `spec/models/user_spec.rb`: second non-transactional race example, `lookups == 1`, which commits the competing studio between the initial lookup and `Studio.create!`'s uniqueness validation.
+- `spec/requests/rulebook_versions_spec.rb`: example proving an invalid draft (blank summary) still renders "Submit feedback" and the admin's own feedback comment.
+- `spec/requests/rule_modules_spec.rb`: restored the PR #2 examples lost in the merge — admin create + redirect, second module on the same game, unauthenticated redirect to `new_user_session_path`, arbiter 403, and add-module form visible to an admin but not a playtester — alongside PR #3's own examples.
+- `README.md`: fresh counts for 2026-12-03 and the PR #3 status/CI run.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- A signup that lost the lookup-to-validation race crashed with an unhandled `ActiveRecord::RecordInvalid`, because a committed duplicate becomes visible to ActiveRecord's uniqueness validator before the `INSERT` can raise `RecordNotUnique`.
+- `RulebookVersionsController#render_draft_error` never went through `GamePage#load_game_page`, so a 422 draft save dropped `@session`, `@feedback` and `@own_feedback`, hiding the feedback form and the "Your feedback" list.
+- The admin game page re-queried `rule_modules` per card and once per module per draft, i.e. `D × M` extra queries per load.
+- The merge with `main` kept only PR #3's `rule_modules_spec.rb` and silently dropped PR #2's coverage, to which the review's fix adds a missing 422 page-state example.
+- The README's test counts predated both the merge and the later commits.
+
+Commands run and printed results:
+
+- `pg_isready`: `/var/run/postgresql:5432 - no response`; started the temporary cluster with `/usr/lib/postgresql/14/bin/pg_ctl -D /tmp/pgdata -o "-k /tmp/pgsocket -p 5432 -c listen_addresses=localhost" -l /tmp/pg.log start`: `server started`; `pg_isready -h localhost -p 5432`: `accepting connections`.
+- `bin/rails db:prepare`: ran the pending migration and printed `== 20261202180000 EnforceSpecificationConstraints: migrated (0.0410s)`.
+- Red check for finding 1: saved the fix with `git diff > /tmp/user_fix.patch`, `git checkout -- app/models/user.rb`, ran `bin/rspec spec/models/user_spec.rb -e "joins the studio when another signup commits before studio validation"` — failed with `Failure/Error: self.studio = Studio.transaction(requires_new: true) { Studio.create!(name: name) }` / `ActiveRecord::RecordInvalid`; re-applied the patch with `git apply`.
+- `bin/rspec spec/models/user_spec.rb`: `8 examples, 0 failures`.
+- `bin/rspec spec/requests/rulebook_versions_spec.rb`: `9 examples, 0 failures`.
+- `bin/rspec spec/requests/rule_modules_spec.rb`: `11 examples, 0 failures`.
+- `bin/rspec`: `142 examples, 0 failures`.
+- `bin/rspec --seed 1`: `142 examples, 0 failures`.
+- `bin/rspec --seed 42`: `142 examples, 0 failures`.
+- `bundle exec cucumber`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`.
+- `bundle exec rake test:all`: exit 0; `Combined app/ coverage 551 / 569 (96.84%)`.
+- `gh pr view 3 --json ...`: `{"headRefName":"fill-specification-gaps","mergeStateStatus":"CLEAN","number":3,"state":"OPEN","url":"https://github.com/mikufan12345/csci3100-project/pull/3"}`.
+- `gh pr checks 3`: `test pass 59s https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460/job/143400636446`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-03 23:53:09 CST`.
+
+Checks skipped:
+
+- Findings 2–4 were written test-and-fix in the same working tree, so no separate red run was made for the `rulebook_versions_spec.rb` and `rule_modules_spec.rb` examples. The new race example (finding 1) was the only red run.
+- CI was not checked for the new head produced by this slice; the Actions result above belongs to `2d4dfae`.
+
+Commit SHA: `c3c44d91d8bcdf8f64f9746ba1100584c3df83ef` (local slice commit on `fill-specification-gaps`).
+Pushed: no.
+
+Left undone: push the slice commit and confirm CI on the new PR #3 head.
+
+## 2026-12-04 — Footer-free commits, push, and CI for the PR #3 review fixes
+
+Requested work: remove the Codebuff attribution footer from the two unpushed commits on `fill-specification-gaps`, verify that no footer remains, push the branch, and re-review the pushed changes.
+
+Files changed:
+
+- `docs/work_log.md`: this entry.
+- `README.md`: the PR #3 CI line now names the pushed head and its Actions run.
+
+Why:
+
+- Both local commits carried a "Generated with Codebuff" line and a `Co-Authored-By: Codebuff` trailer. They had never been pushed, so rewriting them in place was safe and left every code, spec and README byte unchanged.
+- The only documentation that the rewrite invalidated was the recorded commit SHA and the CI evidence, which still described `2d4dfae`.
+
+Commands run and printed results:
+
+- Rewrote the two commits: `git reset --mixed 2d4dfae`, restored the pre-SHA `docs/work_log.md` from the old `0bf49c8`, committed -> `c3c44d9` (`fix: handle studio signup races, draft 422 state, and game-page queries`); set the recorded SHA and committed -> `3e95495` (`docs: record the review-fix commit SHA`).
+- `git log -2 --format='%B' | grep -i codebuff`: no matches.
+- `git log origin/main..HEAD --format='%B' | grep -i -E 'codebuff|co-authored-by|generated with'`: no matches in any of the 11 commits the branch adds to `main`.
+- `git diff a3a3698 HEAD --stat`: `docs/work_log.md | 2 +-`, i.e. only the recorded SHA line.
+- `git push origin fill-specification-gaps`: `2d4dfae..3e95495  fill-specification-gaps -> fill-specification-gaps`, exit 0.
+- `bin/rspec spec/models/user_spec.rb spec/requests/rule_modules_spec.rb spec/requests/rulebook_versions_spec.rb`: `28 examples, 0 failures`.
+- `bundle exec rake test:all`: exit 0; `142 examples, 0 failures`; `84 scenarios (84 passed)`, `1311 steps (1311 passed)`; `Combined app/ coverage 551 / 569 (96.84%)`.
+- `gh pr checks 3`: `test	pass	55s	https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642/job/144426635845`.
+- `gh api repos/mikufan12345/csci3100-project/commits/3e9549537eccea5e2ba4f617149e10f70bb6cdfa/check-runs`: `{"conclusion":"success","name":"test","status":"completed"}`.
+- `date '+%Y-%m-%d %H:%M:%S %Z'`: `2026-12-04 00:51:01 CST`.
+
+Re-review of the pushed changes:
+
+- No correctness defect found in the three code changes. `RulebookVersionsController#render_draft_error` now shares `GamePage#load_game_page`, which sets `@session`, `@feedback` and `@own_feedback`, and assigns `@draft` afterwards so the rejected draft's errors still render.
+- `ordered_modules` is built once per admin page load and reused by the Modules, Draft and Publish cards; `reject` keeps the previous `where.not(id:)` output because the array is already title-ordered, and no `id`, `name`, label or button text changed.
+- `User#assign_studio_on_signup` re-raises with a bare `raise` when no studio with that name exists, so an unrelated `Studio` validation failure still surfaces instead of silently joining a different studio. The `RecordInvalid` rescue only converts a failure into a join when the named studio is genuinely there.
+- Known minor gaps, left unchanged: a rejected draft still loses the ticked `module_ids` (the checkboxes re-render unchecked), and the widened rescue also covers non-race `RecordInvalid`s, which re-raise unchanged.
+
+Checks skipped:
+
+- No Actions run exists for this documentation commit; the green run above belongs to `3e95495`.
+
+Commit SHA: `a379fb25a686245ac4ccbd2f3c0b408feefd2476` (this entry's commit on `fill-specification-gaps`).
+Pushed: the code commits are pushed as `2d4dfae..3e95495`; this entry's commit is pushed separately.
+
+Left undone: nothing.

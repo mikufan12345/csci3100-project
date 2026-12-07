@@ -13,6 +13,7 @@ RSpec.describe "deployment configuration" do
   it "uses SECRET_KEY_BASE and bundle exec for the release command" do
     expect(render).to include("SECRET_KEY_BASE")
     expect(render).to include("releaseCommand: bundle exec rails db:prepare")
+    expect(render).to include("WEB_CONCURRENCY")
     expect(render).not_to include("RAILS_MASTER_KEY")
   end
 
