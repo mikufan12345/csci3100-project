@@ -112,6 +112,31 @@ RSpec.describe "feedback list and visibility", type: :request do
     expect(response.body).to include("Your feedback")
   end
 
+  it "shows the verdict and severity beside each of the playtester's notes" do
+    logged = session!(carol, current, minutes: 40, scenarios: 2)
+    notes = [
+      ["Still open.", 0, 2, "unreviewed", "high"],
+      ["Confirmed break.", 1, 1, "valid_bug", "medium"],
+      ["Rules allow it.", 2, 0, "working_as_intended", "low"],
+      ["Needs another look.", 3, 2, "re_evaluation", "high"]
+    ]
+    notes.each do |comments, status, severity, _status_name, _severity_name|
+      feedback!(logged, combat, comments: comments, status: status, severity: severity)
+    end
+
+    sign_in carol
+    get game_project_path(game)
+
+    expect(response).to have_http_status(:ok)
+    notes.each do |comments, _status, _severity, status_name, severity_name|
+      note = Feedback.find_by!(comments: comments)
+      expect(response.body).to include(%(<a href="/feedbacks/#{note.id}">#{comments}</a>))
+      expect(response.body).to match(
+        %r{<a href="/feedbacks/#{note.id}">#{Regexp.escape(comments)}</a>\s*<span class="feedback-marks">\s*<span class="pill pill-#{status_name}">#{status_name}</span>\s*<span class="pill pill-#{severity_name}">#{severity_name}</span>}
+      )
+    end
+  end
+
   it "returns 404 when a playtester gives feedback on a foreign studio's session" do
     foreign_game = game!(dragon, "Lorebreakers")
     foreign_version = version!(foreign_game, number: 1, status: 1)

@@ -77,6 +77,19 @@ Feature: Log a session and submit feedback
     Then she sees "Keep this sentence."
     And she sees "high"
 
+  Scenario: A playtester sees the verdict beside their own note
+    Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
+    And "carol@example.com" left unreviewed feedback "Keep this sentence." on "Combat" of "Gloomhaven Remix" with severity high
+    When "alice@example.com" marks the feedback "Keep this sentence." as valid_bug
+    And "carol@example.com" opens the game "Gloomhaven Remix"
+    Then she sees "Keep this sentence."
+    And she sees "valid_bug"
+    And she sees "high"
+    And she does not see "unreviewed"
+    When she follows "Keep this sentence."
+    Then she sees "Keep this sentence."
+    And she sees "valid_bug"
+
   Scenario: Submitted comments cannot be replaced
     Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
     And "carol@example.com" left unreviewed feedback "Keep this sentence." on "Combat" of "Gloomhaven Remix" with severity high

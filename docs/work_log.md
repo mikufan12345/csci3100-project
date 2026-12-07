@@ -1763,3 +1763,35 @@ Commit SHA: none. This entry was written before the commit.
 Pushed: no.
 
 Left undone: push this commit. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Show the verdict on your feedback
+
+Requested work: on the game page, show each of the playtester's notes with its status and severity beside the comment.
+
+Files changed:
+
+- `app/views/game_projects/show.html.erb`: "Your feedback" keeps the comment as the link text. Status and severity sit beside that link.
+- `app/assets/stylesheets/playtest.css`: the row wraps the link and the two marks. Unreviewed is quiet gray, valid_bug is rose, working_as_intended is green, and re_evaluation is amber. Severity colors are unchanged.
+- `features/log_session_and_feedback.feature`: after an admin marks the note valid_bug, the playtester sees that verdict and high on the game page, does not see unreviewed, and can still follow the comment.
+- `spec/requests/feedbacks_spec.rb`: one page renders unreviewed, valid_bug, working_as_intended, and re_evaluation, each with its severity, and the comment stays the link.
+
+Why:
+
+- The list was only the comment. After an arbiter set a verdict, or a publish stamped re_evaluation, the playtester had to open the note to see it.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/requests/feedbacks_spec.rb spec/requests/playtest_sessions_spec.rb --format documentation`: `Finished in 1.94 seconds (files took 12.88 seconds to load)`, `15 examples, 0 failures`.
+- `bundle exec cucumber features/log_session_and_feedback.feature --format progress`: `11 scenarios (11 passed)`, `220 steps (220 passed)`, `0m8.253s`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 4.63 seconds (files took 9.79 seconds to load)`, `157 examples, 0 failures`. Cucumber: `86 scenarios (86 passed)`, `1356 steps (1356 passed)`, `1m11.795s`. Gate: `Combined app/ coverage 594 / 613 (96.90%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000` as `neon-play@example.com`: the game page showed "Deck order is wrong." as the link, with valid_bug and high beside it, plus working_as_intended/low and re_evaluation/medium. The pills were not inside the link. Following the comment opened the note, which showed the same comment, valid_bug, and high. The same three rows were readable at 390px wide. Both scripts printed `browser-ok` and `shot-ok`. The session and notes created for those checks were deleted; `remaining=0`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:47:42 +08:00`.
+
+Checks skipped:
+
+- No Actions URL. This commit is not on the remote.
+
+Commit SHA: none. This entry was written before the commit.
+Pushed: no.
+
+Left undone: push the verdict-list commit. Render deploy and the course video remain undone.

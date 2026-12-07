@@ -86,7 +86,13 @@
     <h2>Your feedback</h2>
     <ul class="feedback-list">
       <% @own_feedback.each do |note| %>
-        <li><%= link_to note.comments, feedback_path(note) %></li>
+        <li>
+          <%= link_to note.comments, feedback_path(note) %>
+          <span class="feedback-marks">
+            <span class="pill pill-<%= note.status_name %>"><%= note.status_name %></span>
+            <span class="pill pill-<%= note.severity_name %>"><%= note.severity_name %></span>
+          </span>
+        </li>
       <% end %>
     </ul>
   </section>
