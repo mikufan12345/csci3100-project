@@ -1669,3 +1669,32 @@ Commit SHA: none.
 Pushed: no.
 
 Left undone: commit and push this restyle. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Record the fix and restyle commits
+
+Requested work: document the two local commits whose entries above were written before those commits existed, and commit this note.
+
+The two entries above were true when they were written. This entry does not rewrite them.
+
+- The four review findings are commit `080e925` (`080e92542fa0f5995b4bdaa81ee405101995b74b`), subject `fix: reject draft races, frozen module edits, and bad publish input`.
+- The plain product layout is commit `3226418` (`32264189b0ec38f77ed85003525264a284ac2177`), subject `feat: restyle the screens as a plain product layout`. `3226418` is the child of `080e925`.
+
+Files changed: `docs/work_log.md` only.
+
+Pushed: no. `origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). Both commits are only on local `main`.
+
+Commands run and printed results:
+
+- `git rev-parse HEAD`: `32264189b0ec38f77ed85003525264a284ac2177`.
+- `git rev-parse HEAD~1`: `080e92542fa0f5995b4bdaa81ee405101995b74b`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:18:23 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this note. The suite results stay in the two entries above.
+- No Actions URL. These commits are not on the remote, so CI has not run for them.
+
+This note's own commit SHA is not known at the time it is written.
+
+Left undone: push `080e925` and `3226418`. Render deploy and the course video remain undone.
