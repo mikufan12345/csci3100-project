@@ -1636,3 +1636,36 @@ Commit SHA: none. This entry was written before any commit of these edits.
 Pushed: no.
 
 Left undone: commit and push these fixes. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Restyle the screens to a plain product layout
+
+Requested work: redesign the pages so they look simple and professional. The December felt-and-copper skin was still in place, and the forms were the same Rails helpers underneath it.
+
+Files changed:
+
+- `app/assets/stylesheets/playtest.css`: replaced the felt, copper, and paper theme with a light gray page, white cards, hairline borders, one near-black accent, and plain system type. Login sits in the remaining viewport. Game rows, filters, tables, and the session fields were tightened after looking at the rendered pages.
+- `app/views/layouts/application.html.erb`: dropped the diamond mark. The header is a white bar. The signed-in email sits with Sign out. The current section is marked on Games, Feedback triage, and Escalations.
+- `app/views/game_projects/index.html.erb`: each game is a full-width row.
+- `app/views/game_projects/new.html.erb`: the title sits above a narrow card.
+- `app/views/game_projects/show.html.erb`: the public rulebook and the session form come before the admin tools. Session and feedback sit in a pair when both are present.
+- `app/views/feedbacks/show.html.erb`: the detail rows are a definition list. The same words are still on the page.
+
+Why:
+
+- Labels, ids, and button text stay as they are, because Cucumber fills and clicks them by those names. The visible change is the layout and the stylesheet.
+
+Commands run and printed results:
+
+- `bundle exec cucumber --format progress`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`, `0m58.814s`. Coverage from that run: `Line coverage: 581 / 600 (96.83%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000`: signed in as `neon-admin@example.com`, searched `Gloom` and still saw Gloomhaven Remix without Lorebreakers, opened the game, opened Feedback triage and used Filter, opened Escalations, submitted a blank new game and saw "Title can't be blank", then checked Games and the game page at 390px wide and opened Sign up. Body background computed to `rgb(243, 244, 246)`. The Search control computed to a white background with dark text. A later pass confirmed the session numbers sit side by side and the narrow header puts the email and Sign out on their own row.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:09:55 +08:00`.
+
+Checks skipped:
+
+- `bin/rspec` and `bundle exec rake test:all` were not run. The change is presentation, and Cucumber already passed.
+- No commit and no push, so there is no Actions URL.
+
+Commit SHA: none.
+Pushed: no.
+
+Left undone: commit and push this restyle. Render deploy and the course video remain undone.

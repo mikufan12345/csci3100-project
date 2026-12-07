@@ -4,6 +4,85 @@
   <h1><%= heading %></h1>
 </div>
 
+<% if @public_version %>
+  <section class="card rulebook">
+    <h2>Public rulebook</h2>
+    <p class="summary"><%= @public_version.summary %></p>
+    <ul class="chips">
+      <% @public_version.rule_modules.each do |rule_module| %>
+        <li><%= rule_module.title %></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <div class="pair">
+    <section class="card">
+      <h2>Log a session</h2>
+      <% if @session&.errors&.any? %>
+        <ul class="errors">
+          <% @session.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= form_with url: rulebook_version_playtest_sessions_path(@public_version), scope: :playtest_session, data: { turbo: false } do |f| %>
+        <div class="split">
+          <div class="field">
+            <%= f.label :playtime_minutes, "Playtime minutes" %>
+            <%= f.number_field :playtime_minutes, value: (@session&.errors&.any? ? @session.playtime_minutes : nil) %>
+          </div>
+          <div class="field">
+            <%= f.label :scenarios_completed, "Scenarios completed" %>
+            <%= f.number_field :scenarios_completed, value: (@session&.errors&.any? ? @session.scenarios_completed : nil) %>
+          </div>
+        </div>
+        <%= f.submit "Log session" %>
+      <% end %>
+    </section>
+
+    <% if @session && @feedback %>
+      <section class="card">
+        <h2>Submit feedback</h2>
+        <%= form_with model: @feedback, url: playtest_session_feedbacks_path(@session), data: { turbo: false } do |f| %>
+          <% if @feedback.errors.any? %>
+            <ul class="errors">
+              <% @feedback.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          <% end %>
+          <div class="split">
+            <div class="field">
+              <%= f.label :rule_module_id, "Rule module" %>
+              <%= f.select :rule_module_id, @public_version.rule_modules.map { |rule_module| [rule_module.title, rule_module.id] } %>
+            </div>
+            <div class="field">
+              <%= f.label :severity, "Severity" %>
+              <%= f.select :severity, [["low", 0], ["medium", 1], ["high", 2]] %>
+            </div>
+          </div>
+          <div class="field">
+            <%= f.label :comments, "Comments" %>
+            <%= f.text_area :comments %>
+          </div>
+          <%= f.submit "Submit feedback" %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @own_feedback&.any? %>
+  <section class="card">
+    <h2>Your feedback</h2>
+    <ul class="feedback-list">
+      <% @own_feedback.each do |note| %>
+        <li><%= link_to note.comments, feedback_path(note) %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <% if current_user&.role == User::STUDIO_ADMIN %>
   <% ordered_modules = @game_project.rule_modules.order(:title).to_a %>
   <section class="card">
@@ -110,81 +189,4 @@
       <% end %>
     </section>
   <% end %>
-<% end %>
-
-<% if @public_version %>
-  <section class="card rulebook">
-    <h2>Public rulebook</h2>
-    <p class="summary"><%= @public_version.summary %></p>
-    <ul class="chips">
-      <% @public_version.rule_modules.each do |rule_module| %>
-        <li><%= rule_module.title %></li>
-      <% end %>
-    </ul>
-  </section>
-
-  <section class="card">
-    <h2>Log a session</h2>
-    <% if @session&.errors&.any? %>
-      <ul class="errors">
-        <% @session.errors.full_messages.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    <% end %>
-    <%= form_with url: rulebook_version_playtest_sessions_path(@public_version), scope: :playtest_session, data: { turbo: false } do |f| %>
-      <div class="split">
-        <div class="field">
-          <%= f.label :playtime_minutes, "Playtime minutes" %>
-          <%= f.number_field :playtime_minutes, value: (@session&.errors&.any? ? @session.playtime_minutes : nil) %>
-        </div>
-        <div class="field">
-          <%= f.label :scenarios_completed, "Scenarios completed" %>
-          <%= f.number_field :scenarios_completed, value: (@session&.errors&.any? ? @session.scenarios_completed : nil) %>
-        </div>
-      </div>
-      <%= f.submit "Log session" %>
-    <% end %>
-  </section>
-
-  <% if @session && @feedback %>
-    <section class="card">
-      <h2>Submit feedback</h2>
-      <%= form_with model: @feedback, url: playtest_session_feedbacks_path(@session), data: { turbo: false } do |f| %>
-        <% if @feedback.errors.any? %>
-          <ul class="errors">
-            <% @feedback.errors.full_messages.each do |message| %>
-              <li><%= message %></li>
-            <% end %>
-          </ul>
-        <% end %>
-        <div class="split">
-          <div class="field">
-            <%= f.label :rule_module_id, "Rule module" %>
-            <%= f.select :rule_module_id, @public_version.rule_modules.map { |rule_module| [rule_module.title, rule_module.id] } %>
-          </div>
-          <div class="field">
-            <%= f.label :severity, "Severity" %>
-            <%= f.select :severity, [["low", 0], ["medium", 1], ["high", 2]] %>
-          </div>
-        </div>
-        <div class="field">
-          <%= f.label :comments, "Comments" %>
-          <%= f.text_area :comments %>
-        </div>
-        <%= f.submit "Submit feedback" %>
-      <% end %>
-    </section>
-  <% end %>
-<% end %>
-
-<% if @own_feedback&.any? %>
-  <section class="card">
-    <h2>Your feedback</h2>
-    <ul class="feedback-list">
-      <% @own_feedback.each do |note| %>
-        <li><%= link_to note.comments, feedback_path(note) %></li>
-      <% end %>
-    </ul>
-  </section>
 <% end %>

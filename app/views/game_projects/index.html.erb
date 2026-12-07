@@ -22,7 +22,9 @@
   <% if @game_projects.any? %>
     <div class="game-grid">
       <% @game_projects.each do |game| %>
-        <%= link_to game.title, game_project_path(game), class: "game-card" %>
+        <%= link_to game_project_path(game), class: "game-card" do %>
+          <span class="game-title"><%= game.title %></span>
+        <% end %>
       <% end %>
     </div>
   <% else %>

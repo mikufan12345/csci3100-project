@@ -12,25 +12,29 @@
 
   <body>
     <header class="topbar">
-      <%= link_to root_path, class: "brand" do %>
-        <span class="mark" aria-hidden="true"></span>
-        <span>
-          <strong>Tabletop playtesting</strong>
-          <span class="demo-banner">Course demonstration. Synthetic data only.</span>
-        </span>
-      <% end %>
-      <nav class="nav">
-        <% if user_signed_in? %>
-          <%= link_to "Games", root_path %>
-          <% if [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) %>
-            <%= link_to "Feedback triage", feedbacks_path %>
-          <% end %>
-          <% if current_user.role == User::STUDIO_ADMIN %>
-            <%= link_to "Escalations", escalations_path %>
-          <% end %>
-          <%= button_to "Sign out", destroy_user_session_path, method: :delete, data: { turbo: false } %>
+      <div class="topbar-inner">
+        <%= link_to root_path, class: "brand" do %>
+          <span>
+            <strong>Tabletop playtesting</strong>
+            <span class="demo-banner">Course demonstration. Synthetic data only.</span>
+          </span>
         <% end %>
-      </nav>
+        <nav class="nav" aria-label="Primary">
+          <% if user_signed_in? %>
+            <%= link_to "Games", root_path, class: ("is-current" if current_page?(root_path)) %>
+            <% if [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) %>
+              <%= link_to "Feedback triage", feedbacks_path, class: ("is-current" if current_page?(feedbacks_path)) %>
+            <% end %>
+            <% if current_user.role == User::STUDIO_ADMIN %>
+              <%= link_to "Escalations", escalations_path, class: ("is-current" if current_page?(escalations_path)) %>
+            <% end %>
+            <div class="nav-account">
+              <span class="who"><%= current_user.email %></span>
+              <%= button_to "Sign out", destroy_user_session_path, method: :delete, data: { turbo: false } %>
+            </div>
+          <% end %>
+        </nav>
+      </div>
     </header>
     <main class="page">
       <% if notice.present? %>
