@@ -1826,3 +1826,32 @@ Checks skipped:
 This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
 
 Left undone: a pull request for `review-fixes-and-restyle`, if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Write the playtesting walkthrough
+
+Requested work: a Markdown document that walks through every feature and function of the system.
+
+Files changed:
+
+- `docs/tutorial.md`: a seeded-database script. It covers the guest page, sign-in, Remember me, sign-out, the password-reset form, search, founding a studio, joining one, role changes, creating and renaming a game, modules, a draft, the first publish, the session gate, feedback, the verdict pills, triage filters and verdicts, the escalation report, a fourth playtester, a publish that deprecates Combat, archived read-only notes, the other studio, a version opened by address, and the session correction that has no button.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The README lists the accounts and the rules. It does not say which button to press, in which order, to see each rule on the page.
+
+Commands run and printed results:
+
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:28:29 +08:00`.
+
+Checks skipped:
+
+- No test suite was run. This slice adds a document and does not change application code.
+- The walkthrough was not clicked through in the browser. Running it would leave Tutorial Atelier, Lantern Run, and feedback in the development database.
+- No commit. This entry was written with the document, and the user had not asked for a commit yet.
+- No push. No Actions URL.
+
+Commit SHA: none.
+Pushed: no.
+
+Left undone: commit this walkthrough if it should be saved in git. Render deploy and the course video remain undone.
