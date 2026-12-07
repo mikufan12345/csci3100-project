@@ -1698,3 +1698,34 @@ Checks skipped:
 This note's own commit SHA is not known at the time it is written.
 
 Left undone: push `080e925` and `3226418`. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Push the fix and restyle onto a separate branch
+
+Requested work: push the local commits to a separate branch. `origin/main` stays at `041f54f`.
+
+The entry above was true when it was written. This entry does not rewrite it.
+
+Branch `review-fixes-and-restyle` was created at `2fc5e4e` and pushed. It contains:
+
+- `080e925` (`080e92542fa0f5995b4bdaa81ee405101995b74b`) `fix: reject draft races, frozen module edits, and bad publish input`
+- `3226418` (`32264189b0ec38f77ed85003525264a284ac2177`) `feat: restyle the screens as a plain product layout`
+- `2fc5e4e` (`2fc5e4ec988db0a768376bd4caf06c12fd333af6`) `docs: record the local fix and restyle SHAs`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). Local `main` is still `2fc5e4e`. No pull request was opened.
+
+Commands run and printed results:
+
+- `git checkout -b review-fixes-and-restyle` then `git push -u origin review-fixes-and-restyle`: `* [new branch] review-fixes-and-restyle -> review-fixes-and-restyle`. The remote printed `https://github.com/mikufan12345/csci3100-project/pull/new/review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `2fc5e4ec988db0a768376bd4caf06c12fd333af6`.
+- `git status -sb`: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:22:35 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: open a pull request if one is wanted. Render deploy and the course video remain undone.
