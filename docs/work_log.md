@@ -1855,3 +1855,34 @@ Commit SHA: none.
 Pushed: no.
 
 Left undone: commit this walkthrough if it should be saved in git. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Commit and push the walkthrough
+
+Requested work: commit the walkthrough and push it. `origin/main` stays at `041f54f`.
+
+The entry above was true when it was written. This entry does not rewrite it.
+
+`git push origin review-fixes-and-restyle` printed `0bf1986..ffd1ac3  review-fixes-and-restyle -> review-fixes-and-restyle`.
+
+- `ffd1ac3` (`ffd1ac35f05d32c5e6ab8304919652e35bc5fb65`) `docs: add the playtesting walkthrough`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). No pull request was opened.
+
+Commands run and printed results:
+
+- `git commit`: `ffd1ac3` on `review-fixes-and-restyle`.
+- `git push origin review-fixes-and-restyle`: `0bf1986..ffd1ac3  review-fixes-and-restyle -> review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `ffd1ac35f05d32c5e6ab8304919652e35bc5fb65`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `git status -sb` after that push: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:31:07 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this commit.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: a pull request for the walkthrough branch, if one is wanted. Render deploy and the course video remain undone.
