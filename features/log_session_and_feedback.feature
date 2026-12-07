@@ -33,9 +33,11 @@ Feature: Log a session and submit feedback
     And the feedback "The combat round runs too long." has severity high
 
   Scenario: A short session stores no feedback
-    When "carol@example.com" logs 10 minutes and 3 scenarios on "Gloomhaven Remix" and submits "Too short to count." on "Combat" with severity high
+    When "carol@example.com" logs 10 minutes and 3 scenarios on "Gloomhaven Remix"
     Then no feedback was stored
+    And she sees "This session is 10 minutes and 3 scenarios."
     And she sees "Playtime must be at least 30 minutes."
+    And she does not see "Submit feedback"
 
   Scenario: A session on a draft version is rejected
     When "carol@example.com" posts a session of 40 minutes and 2 scenarios on version 3 of "Gloomhaven Remix"

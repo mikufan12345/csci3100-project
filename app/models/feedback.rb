@@ -120,11 +120,8 @@ class Feedback < ApplicationRecord
     played = playtest_session
     return if played.nil?
 
-    if played.playtime_minutes.to_i < 30
-      errors.add(:base, "Playtime must be at least 30 minutes.")
-    end
-    if played.scenarios_completed.to_i < 2
-      errors.add(:base, "At least 2 scenarios must be completed.")
+    played.feedback_gate_messages.each do |message|
+      errors.add(:base, message)
     end
   end
 end

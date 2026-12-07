@@ -18,6 +18,15 @@
   <div class="pair">
     <section class="card">
       <h2>Log a session</h2>
+      <p class="lede">Feedback needs at least <%= PlaytestSession::MINIMUM_PLAYTIME_MINUTES %> minutes and <%= PlaytestSession::MINIMUM_SCENARIOS %> scenarios.</p>
+      <% if @session&.persisted? && !@session.accepts_feedback? %>
+        <p class="lede">This session is <%= @session.recorded_play %>.</p>
+        <ul class="errors">
+          <% @session.feedback_gate_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      <% end %>
       <% if @session&.errors&.any? %>
         <ul class="errors">
           <% @session.errors.full_messages.each do |message| %>
@@ -40,7 +49,7 @@
       <% end %>
     </section>
 
-    <% if @session && @feedback %>
+    <% if @feedback && @session&.persisted? && @session.accepts_feedback? %>
       <section class="card">
         <h2>Submit feedback</h2>
         <%= form_with model: @feedback, url: playtest_session_feedbacks_path(@session), data: { turbo: false } do |f| %>

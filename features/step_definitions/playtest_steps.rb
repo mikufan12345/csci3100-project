@@ -230,12 +230,16 @@ When("{string} posts a session of {int} minutes and {int} scenarios on version {
   })
 end
 
-When("{string} logs {int} minutes and {int} scenarios on {string} and submits {string} on {string} with severity {word}") do |email, minutes, scenarios, game_title, comments, module_title, severity_name|
+When("{string} logs {int} minutes and {int} scenarios on {string}") do |email, minutes, scenarios, game_title|
   sign_in_as(email)
   visit "/game_projects/#{game_named(game_title).id}"
   fill_in "Playtime minutes", with: minutes
   fill_in "Scenarios completed", with: scenarios
   click_on "Log session"
+end
+
+When("{string} logs {int} minutes and {int} scenarios on {string} and submits {string} on {string} with severity {word}") do |email, minutes, scenarios, game_title, comments, module_title, severity_name|
+  step %("#{email}" logs #{minutes} minutes and #{scenarios} scenarios on "#{game_title}")
   select module_title, from: "Rule module"
   select severity_name, from: "Severity"
   fill_in "Comments", with: comments

@@ -1729,3 +1729,37 @@ Checks skipped:
 This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
 
 Left undone: open a pull request if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Show the feedback gate before the comment box
+
+Requested work: state the 30-minute and 2-scenario rule on the session card. When the latest saved session is short, say what it still needs and keep the comment box closed.
+
+Files changed:
+
+- `app/models/playtest_session.rb`: `MINIMUM_PLAYTIME_MINUTES` and `MINIMUM_SCENARIOS`, plus `accepts_feedback?`, `feedback_gate_messages`, and `recorded_play`.
+- `app/models/feedback.rb`: the Business Rule 1 check uses those same messages.
+- `app/views/game_projects/show.html.erb`: the session card states the rule. A short saved session names its minutes and scenarios and lists only the missed requirement. The comment box renders only when that session meets both numbers.
+- `features/session_validation.feature` and `features/log_session_and_feedback.feature`: a short log explains the gap and does not offer "Submit feedback". A direct post on a short session is still a 422 and stores nothing.
+- `features/step_definitions/playtest_steps.rb`: logging a session is its own step. The submit step uses it, then fills the comment box.
+- `spec/models/playtest_session_spec.rb` and `spec/requests/playtest_sessions_spec.rb`: the gate messages, the closed box, and the open box.
+
+Why:
+
+- A playtester could save a short session and still be asked for comments. The rejection arrived only after they wrote the note. The server rule is unchanged: a crafted post on a short session still stores nothing.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/models/playtest_session_spec.rb spec/models/feedback_spec.rb spec/requests/playtest_sessions_spec.rb spec/requests/feedbacks_spec.rb spec/requests/rulebook_versions_spec.rb spec/requests/rule_modules_spec.rb --format documentation`: `55 examples, 0 failures`.
+- `bundle exec cucumber features/session_validation.feature features/log_session_and_feedback.feature --format progress`: `16 scenarios (16 passed)`, `252 steps (252 passed)`, `0m11.388s`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 4.48 seconds (files took 7.39 seconds to load)`, `156 examples, 0 failures`. Cucumber: `85 scenarios (85 passed)`, `1330 steps (1330 passed)`, `1m0.463s`. Gate: `Combined app/ coverage 594 / 613 (96.90%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000` as `neon-play@example.com`: before a session the page stated the rule and had no "Submit feedback". After 10 minutes and 0 scenarios it stated that session and both missed requirements, and still had no comment box. After 30 minutes and 2 scenarios the comment box opened, a blank submit showed "Comments can't be blank", and the short-session warning was gone. The script printed `browser-ok`. The two sessions created for that check were deleted; `remaining=0`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:37:18 +08:00`.
+
+Checks skipped:
+
+- No Actions URL. This commit is not on the remote.
+
+Commit SHA: none. This entry was written before the commit.
+Pushed: no.
+
+Left undone: push this commit. Render deploy and the course video remain undone.

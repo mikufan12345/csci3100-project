@@ -12,6 +12,17 @@ RSpec.describe PlaytestSession, type: :model do
   it "saves a session below the feedback gate" do
     session = session!(playtester, public_version, minutes: 10, scenarios: 0)
     expect(session).to be_persisted
+    expect(session).not_to be_accepts_feedback
+    expect(session.feedback_gate_messages).to eq([
+      "Playtime must be at least 30 minutes.",
+      "At least 2 scenarios must be completed."
+    ])
+  end
+
+  it "accepts feedback at 30 minutes and 2 scenarios" do
+    session = session!(playtester, public_version, minutes: 30, scenarios: 2)
+    expect(session).to be_accepts_feedback
+    expect(session.feedback_gate_messages).to be_empty
   end
 
   it "rejects a session on a draft version" do
