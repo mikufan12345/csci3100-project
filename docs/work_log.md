@@ -1795,3 +1795,34 @@ Commit SHA: none. This entry was written before the commit.
 Pushed: no.
 
 Left undone: push the verdict-list commit. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Push the gate and verdict commits
+
+Requested work: push the local commits. `origin/main` stays at `041f54f`.
+
+The two entries above were true when they were written. This entry does not rewrite them.
+
+`git push origin review-fixes-and-restyle` printed `ddf74fe..708d782  review-fixes-and-restyle -> review-fixes-and-restyle`. The branch now includes:
+
+- `db2711f` (`db2711f75e0e1ee8e5b5a3425bdb660a7229fa18`) `feat: close feedback until the session meets the gate`
+- `708d782` (`708d7821f0660b003efb51c97a9df65b2806ffcb`) `feat: show the verdict on your feedback`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). No pull request was opened.
+
+Commands run and printed results:
+
+- `git push origin review-fixes-and-restyle`: `ddf74fe..708d782  review-fixes-and-restyle -> review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `708d7821f0660b003efb51c97a9df65b2806ffcb`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `git status -sb`: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:20:29 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: a pull request for `review-fixes-and-restyle`, if one is wanted. Render deploy and the course video remain undone.
