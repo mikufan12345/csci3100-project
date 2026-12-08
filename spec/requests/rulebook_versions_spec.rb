@@ -156,4 +156,14 @@ RSpec.describe "draft creation", type: :request do
     expect(response.body).to include("module ids must be positive integers")
     expect(draft.reload.status).to eq(RulebookVersion::STATUS_DRAFT)
   end
+
+  it "returns the service failure message when the version is not a draft" do
+    public_version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+
+    post "/rulebook_versions/#{public_version.id}/publish"
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("only a draft version can be published")
+    expect(public_version.reload.status).to eq(RulebookVersion::STATUS_PUBLIC)
+  end
 end
