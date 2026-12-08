@@ -63,7 +63,8 @@
           <div class="split">
             <div class="field">
               <%= f.label :rule_module_id, "Rule module" %>
-              <%= f.select :rule_module_id, @public_version.rule_modules.map { |rule_module| [rule_module.title, rule_module.id] } %>
+              <% module_options_source = @session&.rulebook_version || @public_version %>
+              <%= f.select :rule_module_id, module_options_source.rule_modules.map { |rule_module| [rule_module.title, rule_module.id] } %>
             </div>
             <div class="field">
               <%= f.label :severity, "Severity" %>
@@ -79,6 +80,17 @@
       </section>
     <% end %>
   </div>
+<% elsif @feedback&.errors&.any? %>
+  <%# No public version to log against, but a rejected note must still
+      show why it was rejected. %>
+  <section class="card">
+    <h2>Submit feedback</h2>
+    <ul class="errors">
+      <% @feedback.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </section>
 <% end %>
 
 <% if @own_feedback&.any? %>

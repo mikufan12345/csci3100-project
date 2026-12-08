@@ -451,6 +451,10 @@ tr:hover td { background: #fafbfc; }
   margin: 1.15rem 0 0;
 }
 
+/* The view wraps each dt/dd pair in a <div>; flatten it so the pairs
+   become the grid items on desktop. Small screens restore display. */
+.meta > div { display: contents; }
+
 .meta dt {
   margin: 0;
   color: var(--muted);
@@ -499,7 +503,10 @@ tr:hover td { background: #fafbfc; }
   margin: 0 0 1rem;
 }
 
-.errors,
+/* .errors keeps the box margin from the rule above; only the list inside
+   #error_explanation gets the tighter spacing. */
+.errors { padding-left: 1.1rem; }
+
 #error_explanation ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 
 .errors:first-child,
@@ -585,6 +592,6 @@ tr:hover td { background: #fafbfc; }
   .split .field { flex: 1 1 auto; width: 100%; }
   .filters { flex-direction: column; align-items: stretch; }
   .meta { grid-template-columns: 1fr; gap: 0.15rem; }
-  .meta > div { padding: 0.55rem 0; border-top: 1px solid var(--line); }
+  .meta > div { display: block; padding: 0.55rem 0; border-top: 1px solid var(--line); }
   .meta > div:first-child { border-top: 0; padding-top: 0; }
 }
