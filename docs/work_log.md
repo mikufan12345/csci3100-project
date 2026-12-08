@@ -1886,3 +1886,76 @@ Checks skipped:
 This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
 
 Left undone: a pull request for the walkthrough branch, if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-09 — Implement the three peer-review fixes
+
+Requested work: implement the fixes from the non-owner review of PR #4:
+#1 `.meta > div` wrappers breaking the desktop grid in the feedback show page,
+#2 the 422 re-render of `FeedbacksController#create` hiding `@feedback.errors`
+when the game has no public version and listing the wrong rule modules when a
+newer version is public, and #3 `.errors` bottom margin being reset to 0.
+
+PostgreSQL was not running in this environment (same blocker the reviewer hit).
+A local cluster was initialised at `/home/user/.pg-local` (initdb, trust auth,
+socket under `/home/user/.pg-local/socket`, port 5432) and
+`bin/rails db:prepare` created the development and test databases. The
+baseline before any change was `bin/rspec`: 157 examples, 0 failures, 89.55%
+line coverage.
+
+Test-first slices:
+
+- Red commit `40610cf` (`40610cf05a78af6e588369d2a25e0fce116024f4`)
+  `test: red — review fixes for 422 re-render and stylesheet`. Adds:
+  - `features/log_session_and_feedback.feature`: two scenarios — a rejected
+    note whose game has no public version still shows "Comments can't be
+    blank", and a rejected note whose module list follows the session's own
+    (archived) version, offering "Magic" which the current public version
+    does not include.
+  - `features/step_definitions/playtest_steps.rb`: a new Given for a session
+    on the archived version of a game. Plain `PlaytestSession.create!` cannot
+    build it because the model requires a public version, so the step mirrors
+    the existing historical-feedback step and saves with
+    `validate: false`.
+  - `spec/requests/feedbacks_spec.rb`: two request examples covering the same
+    two states, assembling history with `update_columns` on the version.
+  - `spec/stylesheets/playtest_css_spec.rb`: regression guards that read
+    `playtest.css` and assert `.meta > div { display: contents; }` on desktop,
+    `display: block` restored inside the 720px media query, and the error-box
+    margin split so `.errors` keeps `margin: 0 0 1rem`.
+  The red commit was amended once: the first draft of the Cucumber scenarios
+    used the public-version session Given and failed on fixture validation
+    instead of on the view, so the scenarios and step were corrected and the
+    failure re-verified against the unfixed app code (`git stash push -- app/`,
+    2 failed scenarios, 2 failed examples) before the app changes were popped
+    back.
+
+- Green commit `9b7b235` (`9b7b2359c6c0099f3e19a0609d92af93f5718041`)
+  `fix: review fixes — meta grid flatten, 422 re-render errors, error box margin`.
+  Files changed:
+  - `app/assets/stylesheets/playtest.css`: `.meta > div { display: contents; }`
+    for desktop; the 720px media query now sets `.meta > div { display: block; ... }`;
+    the combined `.errors, #error_explanation ul` margin rule was split into
+    `.errors { padding-left: 1.1rem; }` and
+    `#error_explanation ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }` so
+    standalone error boxes keep their 1rem bottom margin.
+  - `app/views/game_projects/show.html.erb`: the feedback form's module select
+    now builds its options from `@session&.rulebook_version || @public_version`
+    instead of `@public_version` alone, and an `elsif @feedback&.errors&.any?`
+    branch renders the rejected note's errors when the game has no public
+    version. No controller change; the view already had `@session` and
+    `@feedback` restored by `FeedbacksController#create`.
+
+Commands run and printed results:
+
+- `bin/rspec`: `162 examples, 0 failures`, line coverage 89.55% (RSpec alone).
+- `bundle exec cucumber`: `88 scenarios (88 passed)`, `1401 steps (1401 passed)`.
+- `bundle exec rake test:all`: `Combined app/ coverage 594 / 613 (96.90%)`.
+
+Checks skipped:
+
+- The CSS fixes were not verified in a browser. The stylesheet guards assert
+  the rules exist, not the rendered layout.
+- No push yet; no Actions URL. CI runs on push to `main` or pull requests.
+
+Nothing left failing. Left undone: pushing the branch and re-requesting the
+peer review.
