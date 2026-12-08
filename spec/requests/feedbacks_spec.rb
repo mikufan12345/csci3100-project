@@ -112,6 +112,45 @@ RSpec.describe "feedback list and visibility", type: :request do
     expect(response.body).to include("Your feedback")
   end
 
+  it "shows the rejected note's errors when the game has no public version" do
+    version = version!(game, number: 7, status: 1)
+    include_module!(version, combat)
+    logged = session!(carol, version, minutes: 40, scenarios: 2)
+    # Publish history: the session outlived its version, and no newer
+    # version has been published, so the game has no public version now.
+    version.update_columns(status: RulebookVersion::STATUS_ARCHIVED)
+    sign_in carol
+
+    post "/playtest_sessions/#{logged.id}/feedbacks", params: {
+      feedback: { rule_module_id: combat.id, severity: 2, comments: "" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Comments can&#39;t be blank")
+  end
+
+  it "lists the session's own version modules in the rejected note form" do
+    older = version!(game, number: 7, status: 1)
+    magic = mod!(game, "Magic")
+    include_module!(older, combat)
+    include_module!(older, magic)
+    logged = session!(carol, older, minutes: 40, scenarios: 2)
+    # Publish history: the session's version was archived when v8 went
+    # public, so only v8's modules are on the page by default.
+    older.update_columns(status: RulebookVersion::STATUS_ARCHIVED)
+    public_now = version!(game, number: 8, status: 1)
+    include_module!(public_now, combat)
+    sign_in carol
+
+    post "/playtest_sessions/#{logged.id}/feedbacks", params: {
+      feedback: { rule_module_id: combat.id, severity: 2, comments: "" }
+    }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Comments can&#39;t be blank")
+    expect(response.body).to match(/<option[^>]*>Magic<\/option>/)
+  end
+
   it "shows the verdict and severity beside each of the playtester's notes" do
     logged = session!(carol, current, minutes: 40, scenarios: 2)
     notes = [

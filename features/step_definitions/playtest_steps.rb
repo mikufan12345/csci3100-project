@@ -46,6 +46,18 @@ Given("{string} has a session of {int} minutes and {int} scenarios on version {i
   )
 end
 
+# Plants a session whose version was public when it was logged and has
+# since been archived. Skips validation so the history state is possible.
+Given("{string} has a session of {int} minutes and {int} scenarios on the archived version {int} of {string}") do |email, minutes, scenarios, number, game_title|
+  session = PlaytestSession.new(
+    user: User.find_by!(email: email),
+    rulebook_version: version_named(game_title, number),
+    playtime_minutes: minutes,
+    scenarios_completed: scenarios
+  )
+  session.save!(validate: false)
+end
+
 Given("{string} left {word} feedback {string} on {string} of {string} with severity {word}") do |email, status_name, comments, module_title, game_title, severity_name|
   session = User.find_by!(email: email).playtest_sessions.order(:id).last
   Feedback.create!(
