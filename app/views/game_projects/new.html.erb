@@ -1,6 +1,8 @@
-<section class="card auth-card">
+<div class="page-head">
   <h1>New game</h1>
+</div>
 
+<section class="card narrow">
   <%= form_with model: @game_project, url: game_projects_path do |f| %>
     <% if @game_project.errors.any? %>
       <ul class="errors">

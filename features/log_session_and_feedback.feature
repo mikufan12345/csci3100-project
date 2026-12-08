@@ -33,9 +33,11 @@ Feature: Log a session and submit feedback
     And the feedback "The combat round runs too long." has severity high
 
   Scenario: A short session stores no feedback
-    When "carol@example.com" logs 10 minutes and 3 scenarios on "Gloomhaven Remix" and submits "Too short to count." on "Combat" with severity high
+    When "carol@example.com" logs 10 minutes and 3 scenarios on "Gloomhaven Remix"
     Then no feedback was stored
+    And she sees "This session is 10 minutes and 3 scenarios."
     And she sees "Playtime must be at least 30 minutes."
+    And she does not see "Submit feedback"
 
   Scenario: A session on a draft version is rejected
     When "carol@example.com" posts a session of 40 minutes and 2 scenarios on version 3 of "Gloomhaven Remix"
@@ -46,6 +48,25 @@ Feature: Log a session and submit feedback
     When "carol@example.com" posts a session of 40 minutes and 2 scenarios on version 1 of "Gloomhaven Remix"
     Then the response is a 422
     And "carol@example.com" has no sessions
+
+  Scenario: A rejected note still shows its errors when the game has no public version
+    Given the studio "Neon Dice Co." has a game "Roll & Write"
+    And the game "Roll & Write" has a module "Scorepad"
+    And the game "Roll & Write" has a archived version 1 with summary "Retired score rules." including "Scorepad"
+    And "carol@example.com" has a session of 40 minutes and 2 scenarios on the archived version 1 of "Roll & Write"
+    When "carol@example.com" posts feedback "" on module "Scorepad" of "Roll & Write" for their latest session
+    Then the response is a 422
+    And no feedback was stored
+    And she sees "Comments can't be blank"
+
+  Scenario: A rejected note's module list follows the session's own version
+    Given the game "Gloomhaven Remix" has a archived version 4 with summary "Odd history rules." including "Magic,Combat"
+    And "carol@example.com" has a session of 40 minutes and 2 scenarios on the archived version 4 of "Gloomhaven Remix"
+    When "carol@example.com" posts feedback "" on module "Magic" of "Gloomhaven Remix" for their latest session
+    Then the response is a 422
+    And no feedback was stored
+    And she sees "Comments can't be blank"
+    And she sees "Magic"
 
   Scenario: Feedback on a module outside the version is rejected
     Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
@@ -74,6 +95,19 @@ Feature: Log a session and submit feedback
     When she follows "Keep this sentence."
     Then she sees "Keep this sentence."
     And she sees "high"
+
+  Scenario: A playtester sees the verdict beside their own note
+    Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"
+    And "carol@example.com" left unreviewed feedback "Keep this sentence." on "Combat" of "Gloomhaven Remix" with severity high
+    When "alice@example.com" marks the feedback "Keep this sentence." as valid_bug
+    And "carol@example.com" opens the game "Gloomhaven Remix"
+    Then she sees "Keep this sentence."
+    And she sees "valid_bug"
+    And she sees "high"
+    And she does not see "unreviewed"
+    When she follows "Keep this sentence."
+    Then she sees "Keep this sentence."
+    And she sees "valid_bug"
 
   Scenario: Submitted comments cannot be replaced
     Given "carol@example.com" has a session of 40 minutes and 2 scenarios on version 2 of "Gloomhaven Remix"

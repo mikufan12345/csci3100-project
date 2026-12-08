@@ -1,4 +1,9 @@
 class PlaytestSession < ApplicationRecord
+  # BR1. Feedback may be stored only when both of these hold. The session
+  # itself may be saved below either number.
+  MINIMUM_PLAYTIME_MINUTES = 30
+  MINIMUM_SCENARIOS = 2
+
   belongs_to :user
   belongs_to :rulebook_version
   has_many :feedbacks, dependent: :destroy
@@ -9,6 +14,27 @@ class PlaytestSession < ApplicationRecord
   validate :public_version_in_the_players_studio, on: :create
   validate :freeze_recorded_play, on: :update
   validate :freeze_archived_version, on: :update
+
+  def accepts_feedback?
+    feedback_gate_messages.empty?
+  end
+
+  def recorded_play
+    count = scenarios_completed.to_i
+    noun = count == 1 ? "scenario" : "scenarios"
+    "#{playtime_minutes.to_i} minutes and #{count} #{noun}"
+  end
+
+  def feedback_gate_messages
+    messages = []
+    if playtime_minutes.to_i < MINIMUM_PLAYTIME_MINUTES
+      messages << "Playtime must be at least #{MINIMUM_PLAYTIME_MINUTES} minutes."
+    end
+    if scenarios_completed.to_i < MINIMUM_SCENARIOS
+      messages << "At least #{MINIMUM_SCENARIOS} scenarios must be completed."
+    end
+    messages
+  end
 
   private
 

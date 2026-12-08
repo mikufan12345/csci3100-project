@@ -4,19 +4,35 @@
 
 <section class="card">
   <p class="summary"><%= @feedback.comments %></p>
-  <div class="table-wrap">
-    <table>
-      <tr><th>Module</th><td><%= @feedback.rule_module.title %></td></tr>
-      <tr><th>Game</th><td><%= @feedback.playtest_session.rulebook_version.game_project.title %></td></tr>
-      <tr><th>Version</th><td>
+  <dl class="meta">
+    <div>
+      <dt>Module</dt>
+      <dd><%= @feedback.rule_module.title %></dd>
+    </div>
+    <div>
+      <dt>Game</dt>
+      <dd><%= @feedback.playtest_session.rulebook_version.game_project.title %></dd>
+    </div>
+    <div>
+      <dt>Version</dt>
+      <dd>
         <%= @feedback.playtest_session.rulebook_version.version_number %>
         (<%= @feedback.archived? ? "archived" : "public" %>)
-      </td></tr>
-      <tr><th>Status</th><td><span class="pill"><%= @feedback.status_name %></span></td></tr>
-      <tr><th>Severity</th><td><span class="pill pill-<%= @feedback.severity_name %>"><%= @feedback.severity_name %></span></td></tr>
-      <tr><th>Logged by</th><td><%= @feedback.playtest_session.user.email %></td></tr>
-    </table>
-  </div>
+      </dd>
+    </div>
+    <div>
+      <dt>Status</dt>
+      <dd><span class="pill"><%= @feedback.status_name %></span></dd>
+    </div>
+    <div>
+      <dt>Severity</dt>
+      <dd><span class="pill pill-<%= @feedback.severity_name %>"><%= @feedback.severity_name %></span></dd>
+    </div>
+    <div>
+      <dt>Logged by</dt>
+      <dd><%= @feedback.playtest_session.user.email %></dd>
+    </div>
+  </dl>
 </section>
 
 <% if current_user && [User::STUDIO_ADMIN, User::ARBITER].include?(current_user.role) && !@feedback.archived? %>

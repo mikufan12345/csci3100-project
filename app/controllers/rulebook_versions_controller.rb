@@ -35,6 +35,9 @@ class RulebookVersionsController < ApplicationController
     redirect_to game_project_path(game)
   rescue ActiveRecord::RecordInvalid
     render_draft_error(game, version)
+  rescue ActiveRecord::RecordNotUnique
+    version.errors.add(:base, "that version number was just saved; reload and try again")
+    render_draft_error(game, version)
   end
 
   def update
@@ -54,10 +57,16 @@ class RulebookVersionsController < ApplicationController
     return if @version.nil?
     return unless authorize_role!(User::STUDIO_ADMIN)
 
+    replacements = replacement_params
+    if replacements.nil?
+      @version.errors.add(:base, "module ids must be positive integers")
+      return render plain: @version.errors.full_messages.join("\n"), status: :unprocessable_entity
+    end
+
     published = PublishRulebookVersion.new(
       version: @version,
       deprecate_module_ids: Array(params[:deprecate_ids]),
-      replacements: replacement_params
+      replacements: replacements
     ).call
 
     if published
@@ -103,6 +112,7 @@ class RulebookVersionsController < ApplicationController
   def replacement_params
     raw = params[:replacements]
     return {} if raw.blank?
+    return nil unless raw.is_a?(ActionController::Parameters) || raw.is_a?(Hash)
 
     pairs = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
     pairs.reject { |_old_id, new_id| new_id.blank? }

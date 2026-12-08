@@ -1592,3 +1592,370 @@ Commit SHA: `a379fb25a686245ac4ccbd2f3c0b408feefd2476` (this entry's commit on `
 Pushed: the code commits are pushed as `2d4dfae..3e95495`; this entry's commit is pushed separately.
 
 Left undone: nothing.
+
+## 2026-12-07 — Fix the four findings from the merged PR #3 review
+
+Requested work: fix the four issues found in the review of merged PR #3 (`041f54f`) and document them.
+
+The four findings:
+
+1. Overlapping "Save draft" requests can both pass the version-number uniqueness check. The loser then raises `ActiveRecord::RecordNotUnique` from the new `(game_project_id, version_number)` index. `RulebookVersionsController#create` only rescued `RecordInvalid`, so the admin got a 500. The unique index still held; no duplicate version was stored.
+2. `RulebookInclusion` froze the module set only `on: :create`, and it trusted the in-memory `status`. Marking a public version as draft without saving it, updating `rule_module_id`, moving the inclusion onto or off a published version, or calling `destroy` on the inclusion itself could change a published module set.
+3. The game page lists "Your feedback" from `@own_feedback`, which only `GamePage#load_game_page` assigns. A rejected feedback submit and a rejected session log re-rendered `game_projects/show` without that assign, so the list disappeared. The session form also dropped the typed numbers and showed no error.
+4. `replacement_params` called `reject` on any non-hash `replacements` value. An admin POST of `replacements=foo` raised `NoMethodError` (500). The publish service used to turn that shape into a 422.
+
+Files changed:
+
+- `app/controllers/rulebook_versions_controller.rb`: rescue `RecordNotUnique` and re-render the draft page with 422. A `replacements` value that is not a hash or `ActionController::Parameters` is rejected with 422 and the same "module ids must be positive integers" message. Blank "none" replacement ids are still stripped.
+- `app/models/rulebook_inclusion.rb`: the freeze runs on create and update, and it reads the stored status rather than the in-memory one. A direct `destroy` of an inclusion on a non-draft version is aborted. Destroying the version or the module may still remove the join row, because that parent is going away.
+- `app/controllers/feedbacks_controller.rb` and `app/controllers/playtest_sessions_controller.rb`: both 422 paths call `load_game_page`, then put the rejected session and feedback back so the form errors stay and "Your feedback" remains.
+- `app/views/game_projects/show.html.erb`: a rejected session log shows its errors and keeps the typed playtime and scenario count. A successful visit still shows an empty log form.
+- `spec/models/rulebook_inclusion_spec.rb`, `spec/requests/rulebook_versions_spec.rb`, `spec/requests/feedbacks_spec.rb`, `spec/requests/playtest_sessions_spec.rb` (new): examples for the four findings.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The version-number index is the right constraint. The request that loses the race should see the draft form, not a 500.
+- Story 1 says a version's module set stays put once it leaves draft. The old check did not cover update, destroy, or an in-memory status change.
+- The new "Your feedback" list is part of the game page. A Business Rule 1 rejection must not hide notes the playtester already submitted.
+- Invalid publish input is a 422. A scalar `replacements` value is invalid input.
+
+Commands run and printed results:
+
+- Red run, before the application changes: `bin/rspec spec/models/rulebook_inclusion_spec.rb spec/requests/rulebook_versions_spec.rb spec/requests/feedbacks_spec.rb spec/requests/playtest_sessions_spec.rb --format documentation`. `33 examples, 9 failures`. The nine failures were the new examples. The recorded causes were `expected ... not to be valid`, `expected false got true` on inclusion update and destroy, `ActiveRecord::RecordNotUnique` from `rulebook_versions_controller.rb:29`, `undefined method reject for an instance of String`, and the two 422 pages missing "Your feedback" (the session page also missing "Playtime minutes must be greater than or equal to 0").
+- After the fixes, the same `bin/rspec` command: `33 examples, 0 failures`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 3.73 seconds (files took 6.5 seconds to load)`, `153 examples, 0 failures`. Cucumber: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`, `0m51.715s`. Gate: `Combined app/ coverage 581 / 600 (96.83%)`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 15:43:30 +08:00`.
+
+Checks skipped:
+
+- No graphical browser. The request specs checked the 422 HTML, including the session error text, `value="-1"`, and "Your feedback".
+- No commit and no push, so there is no Actions URL for this working tree.
+
+Commit SHA: none. This entry was written before any commit of these edits.
+Pushed: no.
+
+Left undone: commit and push these fixes. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Restyle the screens to a plain product layout
+
+Requested work: redesign the pages so they look simple and professional. The December felt-and-copper skin was still in place, and the forms were the same Rails helpers underneath it.
+
+Files changed:
+
+- `app/assets/stylesheets/playtest.css`: replaced the felt, copper, and paper theme with a light gray page, white cards, hairline borders, one near-black accent, and plain system type. Login sits in the remaining viewport. Game rows, filters, tables, and the session fields were tightened after looking at the rendered pages.
+- `app/views/layouts/application.html.erb`: dropped the diamond mark. The header is a white bar. The signed-in email sits with Sign out. The current section is marked on Games, Feedback triage, and Escalations.
+- `app/views/game_projects/index.html.erb`: each game is a full-width row.
+- `app/views/game_projects/new.html.erb`: the title sits above a narrow card.
+- `app/views/game_projects/show.html.erb`: the public rulebook and the session form come before the admin tools. Session and feedback sit in a pair when both are present.
+- `app/views/feedbacks/show.html.erb`: the detail rows are a definition list. The same words are still on the page.
+
+Why:
+
+- Labels, ids, and button text stay as they are, because Cucumber fills and clicks them by those names. The visible change is the layout and the stylesheet.
+
+Commands run and printed results:
+
+- `bundle exec cucumber --format progress`: `84 scenarios (84 passed)`, `1311 steps (1311 passed)`, `0m58.814s`. Coverage from that run: `Line coverage: 581 / 600 (96.83%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000`: signed in as `neon-admin@example.com`, searched `Gloom` and still saw Gloomhaven Remix without Lorebreakers, opened the game, opened Feedback triage and used Filter, opened Escalations, submitted a blank new game and saw "Title can't be blank", then checked Games and the game page at 390px wide and opened Sign up. Body background computed to `rgb(243, 244, 246)`. The Search control computed to a white background with dark text. A later pass confirmed the session numbers sit side by side and the narrow header puts the email and Sign out on their own row.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:09:55 +08:00`.
+
+Checks skipped:
+
+- `bin/rspec` and `bundle exec rake test:all` were not run. The change is presentation, and Cucumber already passed.
+- No commit and no push, so there is no Actions URL.
+
+Commit SHA: none.
+Pushed: no.
+
+Left undone: commit and push this restyle. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Record the fix and restyle commits
+
+Requested work: document the two local commits whose entries above were written before those commits existed, and commit this note.
+
+The two entries above were true when they were written. This entry does not rewrite them.
+
+- The four review findings are commit `080e925` (`080e92542fa0f5995b4bdaa81ee405101995b74b`), subject `fix: reject draft races, frozen module edits, and bad publish input`.
+- The plain product layout is commit `3226418` (`32264189b0ec38f77ed85003525264a284ac2177`), subject `feat: restyle the screens as a plain product layout`. `3226418` is the child of `080e925`.
+
+Files changed: `docs/work_log.md` only.
+
+Pushed: no. `origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). Both commits are only on local `main`.
+
+Commands run and printed results:
+
+- `git rev-parse HEAD`: `32264189b0ec38f77ed85003525264a284ac2177`.
+- `git rev-parse HEAD~1`: `080e92542fa0f5995b4bdaa81ee405101995b74b`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:18:23 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this note. The suite results stay in the two entries above.
+- No Actions URL. These commits are not on the remote, so CI has not run for them.
+
+This note's own commit SHA is not known at the time it is written.
+
+Left undone: push `080e925` and `3226418`. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Push the fix and restyle onto a separate branch
+
+Requested work: push the local commits to a separate branch. `origin/main` stays at `041f54f`.
+
+The entry above was true when it was written. This entry does not rewrite it.
+
+Branch `review-fixes-and-restyle` was created at `2fc5e4e` and pushed. It contains:
+
+- `080e925` (`080e92542fa0f5995b4bdaa81ee405101995b74b`) `fix: reject draft races, frozen module edits, and bad publish input`
+- `3226418` (`32264189b0ec38f77ed85003525264a284ac2177`) `feat: restyle the screens as a plain product layout`
+- `2fc5e4e` (`2fc5e4ec988db0a768376bd4caf06c12fd333af6`) `docs: record the local fix and restyle SHAs`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). Local `main` is still `2fc5e4e`. No pull request was opened.
+
+Commands run and printed results:
+
+- `git checkout -b review-fixes-and-restyle` then `git push -u origin review-fixes-and-restyle`: `* [new branch] review-fixes-and-restyle -> review-fixes-and-restyle`. The remote printed `https://github.com/mikufan12345/csci3100-project/pull/new/review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `2fc5e4ec988db0a768376bd4caf06c12fd333af6`.
+- `git status -sb`: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:22:35 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: open a pull request if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Show the feedback gate before the comment box
+
+Requested work: state the 30-minute and 2-scenario rule on the session card. When the latest saved session is short, say what it still needs and keep the comment box closed.
+
+Files changed:
+
+- `app/models/playtest_session.rb`: `MINIMUM_PLAYTIME_MINUTES` and `MINIMUM_SCENARIOS`, plus `accepts_feedback?`, `feedback_gate_messages`, and `recorded_play`.
+- `app/models/feedback.rb`: the Business Rule 1 check uses those same messages.
+- `app/views/game_projects/show.html.erb`: the session card states the rule. A short saved session names its minutes and scenarios and lists only the missed requirement. The comment box renders only when that session meets both numbers.
+- `features/session_validation.feature` and `features/log_session_and_feedback.feature`: a short log explains the gap and does not offer "Submit feedback". A direct post on a short session is still a 422 and stores nothing.
+- `features/step_definitions/playtest_steps.rb`: logging a session is its own step. The submit step uses it, then fills the comment box.
+- `spec/models/playtest_session_spec.rb` and `spec/requests/playtest_sessions_spec.rb`: the gate messages, the closed box, and the open box.
+
+Why:
+
+- A playtester could save a short session and still be asked for comments. The rejection arrived only after they wrote the note. The server rule is unchanged: a crafted post on a short session still stores nothing.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/models/playtest_session_spec.rb spec/models/feedback_spec.rb spec/requests/playtest_sessions_spec.rb spec/requests/feedbacks_spec.rb spec/requests/rulebook_versions_spec.rb spec/requests/rule_modules_spec.rb --format documentation`: `55 examples, 0 failures`.
+- `bundle exec cucumber features/session_validation.feature features/log_session_and_feedback.feature --format progress`: `16 scenarios (16 passed)`, `252 steps (252 passed)`, `0m11.388s`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 4.48 seconds (files took 7.39 seconds to load)`, `156 examples, 0 failures`. Cucumber: `85 scenarios (85 passed)`, `1330 steps (1330 passed)`, `1m0.463s`. Gate: `Combined app/ coverage 594 / 613 (96.90%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000` as `neon-play@example.com`: before a session the page stated the rule and had no "Submit feedback". After 10 minutes and 0 scenarios it stated that session and both missed requirements, and still had no comment box. After 30 minutes and 2 scenarios the comment box opened, a blank submit showed "Comments can't be blank", and the short-session warning was gone. The script printed `browser-ok`. The two sessions created for that check were deleted; `remaining=0`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:37:18 +08:00`.
+
+Checks skipped:
+
+- No Actions URL. This commit is not on the remote.
+
+Commit SHA: none. This entry was written before the commit.
+Pushed: no.
+
+Left undone: push this commit. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Show the verdict on your feedback
+
+Requested work: on the game page, show each of the playtester's notes with its status and severity beside the comment.
+
+Files changed:
+
+- `app/views/game_projects/show.html.erb`: "Your feedback" keeps the comment as the link text. Status and severity sit beside that link.
+- `app/assets/stylesheets/playtest.css`: the row wraps the link and the two marks. Unreviewed is quiet gray, valid_bug is rose, working_as_intended is green, and re_evaluation is amber. Severity colors are unchanged.
+- `features/log_session_and_feedback.feature`: after an admin marks the note valid_bug, the playtester sees that verdict and high on the game page, does not see unreviewed, and can still follow the comment.
+- `spec/requests/feedbacks_spec.rb`: one page renders unreviewed, valid_bug, working_as_intended, and re_evaluation, each with its severity, and the comment stays the link.
+
+Why:
+
+- The list was only the comment. After an arbiter set a verdict, or a publish stamped re_evaluation, the playtester had to open the note to see it.
+
+Commands run and printed results:
+
+- `bundle exec rspec spec/requests/feedbacks_spec.rb spec/requests/playtest_sessions_spec.rb --format documentation`: `Finished in 1.94 seconds (files took 12.88 seconds to load)`, `15 examples, 0 failures`.
+- `bundle exec cucumber features/log_session_and_feedback.feature --format progress`: `11 scenarios (11 passed)`, `220 steps (220 passed)`, `0m8.253s`.
+- `bundle exec rake test:all`: exit 0. RSpec: `Finished in 4.63 seconds (files took 9.79 seconds to load)`, `157 examples, 0 failures`. Cucumber: `86 scenarios (86 passed)`, `1356 steps (1356 passed)`, `1m11.795s`. Gate: `Combined app/ coverage 594 / 613 (96.90%)`.
+- Chrome headless, through Selenium, against `http://127.0.0.1:3000` as `neon-play@example.com`: the game page showed "Deck order is wrong." as the link, with valid_bug and high beside it, plus working_as_intended/low and re_evaluation/medium. The pills were not inside the link. Following the comment opened the note, which showed the same comment, valid_bug, and high. The same three rows were readable at 390px wide. Both scripts printed `browser-ok` and `shot-ok`. The session and notes created for those checks were deleted; `remaining=0`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 16:47:42 +08:00`.
+
+Checks skipped:
+
+- No Actions URL. This commit is not on the remote.
+
+Commit SHA: none. This entry was written before the commit.
+Pushed: no.
+
+Left undone: push the verdict-list commit. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Push the gate and verdict commits
+
+Requested work: push the local commits. `origin/main` stays at `041f54f`.
+
+The two entries above were true when they were written. This entry does not rewrite them.
+
+`git push origin review-fixes-and-restyle` printed `ddf74fe..708d782  review-fixes-and-restyle -> review-fixes-and-restyle`. The branch now includes:
+
+- `db2711f` (`db2711f75e0e1ee8e5b5a3425bdb660a7229fa18`) `feat: close feedback until the session meets the gate`
+- `708d782` (`708d7821f0660b003efb51c97a9df65b2806ffcb`) `feat: show the verdict on your feedback`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). No pull request was opened.
+
+Commands run and printed results:
+
+- `git push origin review-fixes-and-restyle`: `ddf74fe..708d782  review-fixes-and-restyle -> review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `708d7821f0660b003efb51c97a9df65b2806ffcb`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `git status -sb`: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:20:29 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this push.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: a pull request for `review-fixes-and-restyle`, if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Write the playtesting walkthrough
+
+Requested work: a Markdown document that walks through every feature and function of the system.
+
+Files changed:
+
+- `docs/tutorial.md`: a seeded-database script. It covers the guest page, sign-in, Remember me, sign-out, the password-reset form, search, founding a studio, joining one, role changes, creating and renaming a game, modules, a draft, the first publish, the session gate, feedback, the verdict pills, triage filters and verdicts, the escalation report, a fourth playtester, a publish that deprecates Combat, archived read-only notes, the other studio, a version opened by address, and the session correction that has no button.
+- `docs/work_log.md`: this entry.
+
+Why:
+
+- The README lists the accounts and the rules. It does not say which button to press, in which order, to see each rule on the page.
+
+Commands run and printed results:
+
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:28:29 +08:00`.
+
+Checks skipped:
+
+- No test suite was run. This slice adds a document and does not change application code.
+- The walkthrough was not clicked through in the browser. Running it would leave Tutorial Atelier, Lantern Run, and feedback in the development database.
+- No commit. This entry was written with the document, and the user had not asked for a commit yet.
+- No push. No Actions URL.
+
+Commit SHA: none.
+Pushed: no.
+
+Left undone: commit this walkthrough if it should be saved in git. Render deploy and the course video remain undone.
+
+## 2026-12-07 — Commit and push the walkthrough
+
+Requested work: commit the walkthrough and push it. `origin/main` stays at `041f54f`.
+
+The entry above was true when it was written. This entry does not rewrite it.
+
+`git push origin review-fixes-and-restyle` printed `0bf1986..ffd1ac3  review-fixes-and-restyle -> review-fixes-and-restyle`.
+
+- `ffd1ac3` (`ffd1ac35f05d32c5e6ab8304919652e35bc5fb65`) `docs: add the playtesting walkthrough`
+
+`origin/main` is still `041f54f` (`041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`). No pull request was opened.
+
+Commands run and printed results:
+
+- `git commit`: `ffd1ac3` on `review-fixes-and-restyle`.
+- `git push origin review-fixes-and-restyle`: `0bf1986..ffd1ac3  review-fixes-and-restyle -> review-fixes-and-restyle`.
+- `git rev-parse origin/review-fixes-and-restyle`: `ffd1ac35f05d32c5e6ab8304919652e35bc5fb65`.
+- `git rev-parse origin/main`: `041f54f06c2077d7b9ea1eacd3837b6ab3ad3a35`.
+- `git status -sb` after that push: `## review-fixes-and-restyle...origin/review-fixes-and-restyle`.
+- `Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"`: `2026-12-07 17:31:07 +08:00`.
+
+Checks skipped:
+
+- No test suite was run for this commit.
+- No Actions URL. `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, so this branch push alone does not start CI.
+- Render was not deployed.
+
+This note's own commit SHA is not known at the time it is written. It will be pushed to `review-fixes-and-restyle` after it is committed.
+
+Left undone: a pull request for the walkthrough branch, if one is wanted. Render deploy and the course video remain undone.
+
+## 2026-12-09 — Implement the three peer-review fixes
+
+Requested work: implement the fixes from the non-owner review of PR #4:
+#1 `.meta > div` wrappers breaking the desktop grid in the feedback show page,
+#2 the 422 re-render of `FeedbacksController#create` hiding `@feedback.errors`
+when the game has no public version and listing the wrong rule modules when a
+newer version is public, and #3 `.errors` bottom margin being reset to 0.
+
+PostgreSQL was not running in this environment (same blocker the reviewer hit).
+A local cluster was initialised at `/home/user/.pg-local` (initdb, trust auth,
+socket under `/home/user/.pg-local/socket`, port 5432) and
+`bin/rails db:prepare` created the development and test databases. The
+baseline before any change was `bin/rspec`: 157 examples, 0 failures, 89.55%
+line coverage.
+
+Test-first slices:
+
+- Red commit `40610cf` (`40610cf05a78af6e588369d2a25e0fce116024f4`)
+  `test: red — review fixes for 422 re-render and stylesheet`. Adds:
+  - `features/log_session_and_feedback.feature`: two scenarios — a rejected
+    note whose game has no public version still shows "Comments can't be
+    blank", and a rejected note whose module list follows the session's own
+    (archived) version, offering "Magic" which the current public version
+    does not include.
+  - `features/step_definitions/playtest_steps.rb`: a new Given for a session
+    on the archived version of a game. Plain `PlaytestSession.create!` cannot
+    build it because the model requires a public version, so the step mirrors
+    the existing historical-feedback step and saves with
+    `validate: false`.
+  - `spec/requests/feedbacks_spec.rb`: two request examples covering the same
+    two states, assembling history with `update_columns` on the version.
+  - `spec/stylesheets/playtest_css_spec.rb`: regression guards that read
+    `playtest.css` and assert `.meta > div { display: contents; }` on desktop,
+    `display: block` restored inside the 720px media query, and the error-box
+    margin split so `.errors` keeps `margin: 0 0 1rem`.
+  The red commit was amended once: the first draft of the Cucumber scenarios
+    used the public-version session Given and failed on fixture validation
+    instead of on the view, so the scenarios and step were corrected and the
+    failure re-verified against the unfixed app code (`git stash push -- app/`,
+    2 failed scenarios, 2 failed examples) before the app changes were popped
+    back.
+
+- Green commit `9b7b235` (`9b7b2359c6c0099f3e19a0609d92af93f5718041`)
+  `fix: review fixes — meta grid flatten, 422 re-render errors, error box margin`.
+  Files changed:
+  - `app/assets/stylesheets/playtest.css`: `.meta > div { display: contents; }`
+    for desktop; the 720px media query now sets `.meta > div { display: block; ... }`;
+    the combined `.errors, #error_explanation ul` margin rule was split into
+    `.errors { padding-left: 1.1rem; }` and
+    `#error_explanation ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }` so
+    standalone error boxes keep their 1rem bottom margin.
+  - `app/views/game_projects/show.html.erb`: the feedback form's module select
+    now builds its options from `@session&.rulebook_version || @public_version`
+    instead of `@public_version` alone, and an `elsif @feedback&.errors&.any?`
+    branch renders the rejected note's errors when the game has no public
+    version. No controller change; the view already had `@session` and
+    `@feedback` restored by `FeedbacksController#create`.
+
+Commands run and printed results:
+
+- `bin/rspec`: `162 examples, 0 failures`, line coverage 89.55% (RSpec alone).
+- `bundle exec cucumber`: `88 scenarios (88 passed)`, `1401 steps (1401 passed)`.
+- `bundle exec rake test:all`: `Combined app/ coverage 594 / 613 (96.90%)`.
+
+Checks skipped:
+
+- The CSS fixes were not verified in a browser. The stylesheet guards assert
+  the rules exist, not the rendered layout.
+- No push yet; no Actions URL. CI runs on push to `main` or pull requests.
+
+Nothing left failing. Left undone: pushing the branch and re-requesting the
+peer review.

@@ -131,4 +131,29 @@ RSpec.describe "draft creation", type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(public_version.reload.status).to eq(RulebookVersion::STATUS_PUBLIC)
   end
+
+  it "returns the draft form when a concurrent save takes the version number" do
+    allow_any_instance_of(RulebookVersion).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique)
+
+    expect do
+      post "/game_projects/#{game.id}/rulebook_versions", params: {
+        rulebook_version: { summary: "A raced draft." },
+        module_ids: [combat.id]
+      }
+    end.not_to change(RulebookVersion, :count)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("that version number was just saved")
+    expect(response.body).to include("Save draft")
+  end
+
+  it "returns 422 when publish replacements are not a map" do
+    draft = version!(game, number: 1, status: RulebookVersion::STATUS_DRAFT)
+
+    post "/rulebook_versions/#{draft.id}/publish", params: { replacements: "foo" }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("module ids must be positive integers")
+    expect(draft.reload.status).to eq(RulebookVersion::STATUS_DRAFT)
+  end
 end

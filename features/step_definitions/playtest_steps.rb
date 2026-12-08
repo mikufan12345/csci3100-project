@@ -46,6 +46,18 @@ Given("{string} has a session of {int} minutes and {int} scenarios on version {i
   )
 end
 
+# Plants a session whose version was public when it was logged and has
+# since been archived. Skips validation so the history state is possible.
+Given("{string} has a session of {int} minutes and {int} scenarios on the archived version {int} of {string}") do |email, minutes, scenarios, number, game_title|
+  session = PlaytestSession.new(
+    user: User.find_by!(email: email),
+    rulebook_version: version_named(game_title, number),
+    playtime_minutes: minutes,
+    scenarios_completed: scenarios
+  )
+  session.save!(validate: false)
+end
+
 Given("{string} left {word} feedback {string} on {string} of {string} with severity {word}") do |email, status_name, comments, module_title, game_title, severity_name|
   session = User.find_by!(email: email).playtest_sessions.order(:id).last
   Feedback.create!(
@@ -230,12 +242,16 @@ When("{string} posts a session of {int} minutes and {int} scenarios on version {
   })
 end
 
-When("{string} logs {int} minutes and {int} scenarios on {string} and submits {string} on {string} with severity {word}") do |email, minutes, scenarios, game_title, comments, module_title, severity_name|
+When("{string} logs {int} minutes and {int} scenarios on {string}") do |email, minutes, scenarios, game_title|
   sign_in_as(email)
   visit "/game_projects/#{game_named(game_title).id}"
   fill_in "Playtime minutes", with: minutes
   fill_in "Scenarios completed", with: scenarios
   click_on "Log session"
+end
+
+When("{string} logs {int} minutes and {int} scenarios on {string} and submits {string} on {string} with severity {word}") do |email, minutes, scenarios, game_title, comments, module_title, severity_name|
+  step %("#{email}" logs #{minutes} minutes and #{scenarios} scenarios on "#{game_title}")
   select module_title, from: "Rule module"
   select severity_name, from: "Severity"
   fill_in "Comments", with: comments
