@@ -28,6 +28,15 @@ RSpec.describe RuleModule, type: :model do
     expect(combat.errors[:replaced_by]).to include("must be another module of this game")
   end
 
+  it "destroys its escalations with the module" do
+    combat = mod!(game, "Combat")
+    escalation = Escalation.create!(rule_module: combat, severity: Feedback::SEVERITY_HIGH)
+    expect(Escalation.where(rule_module_id: combat.id).count).to eq(1)
+
+    combat.destroy!
+    expect(Escalation.where(rule_module_id: escalation.rule_module_id).count).to eq(0)
+  end
+
   it "allows no replacement" do
     expect(mod!(game, "Combat")).to be_valid
   end
