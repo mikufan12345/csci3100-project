@@ -1,22 +1,26 @@
+databases:
+  - name: csci3100-postgres
+    plan: free
+
 services:
   - type: web
     name: csci3100-playtest
     runtime: ruby
     plan: free
-    buildCommand: bundle install
+    buildCommand: bundle install && SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile
     startCommand: bundle exec puma -C config/puma.rb
     # Runs in the release phase before the new container starts. DATABASE_URL
-    # comes from the managed Postgres service below. SECRET_KEY_BASE is set in
+    # comes from the managed Postgres database above. SECRET_KEY_BASE is set in
     # the Render dashboard. The app has no encrypted credentials. The health
     # check hits /up, which does not require sign-in.
     releaseCommand: bundle exec rails db:prepare
     healthCheckPath: /up
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: csci3100-postgres
+          property: connectionString
       - key: WEB_CONCURRENCY
         value: "1"
       - key: SECRET_KEY_BASE
         sync: false
-  - type: pserv
-    name: csci3100-postgres
-    plan: starter
-    # Render injects DATABASE_URL into the web service automatically.
