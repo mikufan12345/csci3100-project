@@ -2163,3 +2163,18 @@ Files changed:
 Checks skipped: no push, so no Actions URL exists for this branch; the Render
 deploy was not re-run. Left undone: pushing the branch, opening a PR, and the
 final submission SHA/CI line in the README once the branch is pushed.
+
+## 2026-12-09 — external review round 2: push the branch
+
+Requested work: push `review-fixes-external-round2` and open a pull request.
+
+Commands run and printed results:
+
+- `git push -u origin review-fixes-external-round2`: `* [new branch] review-fixes-external-round2 -> review-fixes-external-round2`. The remote printed the compare URL `https://github.com/mikufan12345/csci3100-project/pull/new/review-fixes-external-round2`.
+- `gh pr create --base main --head review-fixes-external-round2 …`: failed with `GraphQL: must be a collaborator (createPullRequest)`. `gh auth status`: logged in as `glitchisaboomer`, which is not a collaborator on the repository. The push works through the stored SSH key, but no API token for the pushing account exists, so the PR cannot be opened from this machine. Same blocker as the earlier entry for `fill-specification-gaps`.
+
+Files changed:
+
+- `README.md`: the Submission record line for this branch now says the branch is pushed and the PR is opened manually; no Actions run exists for the branch until the PR or a `main` push.
+
+Checks skipped: no Actions run for this branch (CI runs on `main` pushes and pull requests only). Left undone: opening the PR (needs the repository owner's account) and the README submission SHA/CI line once the PR exists.
