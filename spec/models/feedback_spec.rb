@@ -109,6 +109,17 @@ RSpec.describe Feedback, type: :model do
     expect { feedback.save }.not_to change(Feedback, :count)
   end
 
+  it "names a draft version as a public-version problem, not an archive problem" do
+    session = session!(playtester, version, minutes: 30, scenarios: 2)
+    version.update_columns(status: RulebookVersion::STATUS_DRAFT)
+    feedback = build_feedback(session, "Early note.")
+    expect(feedback).not_to be_valid
+    messages = feedback.errors.full_messages.join(" ")
+    expect(messages).to include("public rulebook version")
+    expect(messages).not_to include("archived rulebook version")
+    expect { feedback.save }.not_to change(Feedback, :count)
+  end
+
   it "rejects an out-of-range status" do
     feedback = build_feedback(qualified, "Bad status.", status: 99)
     expect(feedback).not_to be_valid

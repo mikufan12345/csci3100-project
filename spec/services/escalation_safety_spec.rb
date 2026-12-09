@@ -160,6 +160,33 @@ RSpec.describe "escalation write safety" do
       end
     end
 
+    it "holds the advisory lock inside a transaction when the service is called directly" do
+      studio = nil
+      game = nil
+      begin
+        studio = studio!("Race Escalation Co.")
+        game = game!(studio)
+        combat = mod!(game, "Combat")
+        version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+        include_module!(version, combat)
+        feedback = race_report!(studio, game, version, combat, "solo-#{SecureRandom.hex(4)}@example.com")
+
+        connection = ActiveRecord::Base.connection
+        open_at_lock = nil
+        allow(connection).to receive(:execute).and_wrap_original do |original, sql, *args|
+          result = original.call(sql, *args)
+          open_at_lock = connection.open_transactions if sql.to_s.include?("pg_advisory_xact_lock")
+          result
+        end
+
+        expect(connection.open_transactions).to eq(0)
+        EscalateFeedback.call(feedback)
+        expect(open_at_lock).to be >= 1
+      ensure
+        purge_race_rows!(studio, game)
+      end
+    end
+
     it "keeps one escalation when the 3rd and 4th distinct playtesters race" do
       studio = studio!("Race Escalation Co.")
       game = game!(studio)
