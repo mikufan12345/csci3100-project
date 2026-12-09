@@ -113,7 +113,12 @@ class Feedback < ApplicationRecord
     current_status = version.persisted? ? version.reload.status : version.status
     return if current_status == RulebookVersion::STATUS_PUBLIC
 
-    errors.add(:base, "Feedback cannot be submitted for an archived rulebook version.")
+    message = if current_status == RulebookVersion::STATUS_ARCHIVED
+                "Feedback cannot be submitted for an archived rulebook version."
+              else
+                "Feedback can only be submitted for a public rulebook version."
+              end
+    errors.add(:base, message)
   end
 
   # BR4: once the session's version is archived, no column of the row may

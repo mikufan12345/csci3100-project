@@ -67,9 +67,9 @@ RSpec.describe "escalation write safety" do
 
     connection = ActiveRecord::Base.connection
     locked_sql = nil
-    allow(connection).to receive(:select_value).and_wrap_original do |original, sql, *args|
+    allow(connection).to receive(:execute).and_wrap_original do |original, sql, *args|
       result = original.call(sql, *args)
-      locked_sql = sql if sql.include?("pg_advisory_xact_lock")
+      locked_sql = sql if sql.to_s.include?("pg_advisory_xact_lock")
       result
     end
 
@@ -102,15 +102,19 @@ RSpec.describe "escalation write safety" do
 
     # Deletes every row the racing examples committed, newest tables first.
     def purge_race_rows!(studio, game)
-      session_ids = PlaytestSession.where(rulebook_version_id: game.rulebook_version_ids).pluck(:id)
-      Feedback.where(playtest_session_id: session_ids).delete_all
-      Escalation.where(rule_module_id: game.rule_module_ids).delete_all
-      PlaytestSession.where(id: session_ids).delete_all
-      RulebookInclusion.where(rulebook_version_id: game.rulebook_version_ids).delete_all
-      RulebookVersion.where(game_project_id: game.id).delete_all
+      if game
+        session_ids = PlaytestSession.where(rulebook_version_id: game.rulebook_version_ids).pluck(:id)
+        Feedback.where(playtest_session_id: session_ids).delete_all
+        Escalation.where(rule_module_id: game.rule_module_ids).delete_all
+        PlaytestSession.where(id: session_ids).delete_all
+        RulebookInclusion.where(rulebook_version_id: game.rulebook_version_ids).delete_all
+        RulebookVersion.where(game_project_id: game.id).delete_all
+        RuleModule.where(game_project_id: game.id).delete_all
+        GameProject.delete(game.id)
+      end
+      return unless studio
+
       User.where(studio_id: studio.id).delete_all
-      RuleModule.where(game_project_id: game.id).delete_all
-      GameProject.delete(game.id)
       Studio.delete(studio.id)
     end
 
@@ -140,21 +144,27 @@ RSpec.describe "escalation write safety" do
     end
 
     it "escalates when the 2nd and 3rd distinct playtesters race" do
-      studio = studio!("Race Escalation Co.")
-      game = game!(studio)
-      combat = mod!(game, "Combat")
-      version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
-      include_module!(version, combat)
-      race_report!(studio, game, version, combat, "seed-#{SecureRandom.hex(4)}@example.com")
-
+      studio = nil
+      game = nil
       begin
+        studio = studio!("Race Escalation Co.")
+        game = game!(studio)
+        combat = mod!(game, "Combat")
+        version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+        include_module!(version, combat)
+        race_report!(studio, game, version, combat, "seed-#{SecureRandom.hex(4)}@example.com")
+
         failures = race_two(%w[race-a@example.com race-b@example.com]) do |email|
           race_report!(studio, game, version, combat, email)
         end
 
         expect(failures.size.times.map { failures.pop }).to be_empty
-        expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(3)
-        expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
+        feedbacks = Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).to_a
+        escalations = Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).to_a
+        expect(feedbacks.size).to eq(3)
+        expect(escalations.size).to eq(1)
+        expect(feedbacks.map(&:priority)).to all(eq(Feedback::PRIORITY_ESCALATED))
+        expect(feedbacks.map(&:escalation_id)).to all(eq(escalations.first.id))
       ensure
         purge_race_rows!(studio, game)
       end
@@ -188,22 +198,28 @@ RSpec.describe "escalation write safety" do
     end
 
     it "keeps one escalation when the 3rd and 4th distinct playtesters race" do
-      studio = studio!("Race Escalation Co.")
-      game = game!(studio)
-      combat = mod!(game, "Combat")
-      version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
-      include_module!(version, combat)
-      race_report!(studio, game, version, combat, "seed-a-#{SecureRandom.hex(4)}@example.com")
-      race_report!(studio, game, version, combat, "seed-b-#{SecureRandom.hex(4)}@example.com")
-
+      studio = nil
+      game = nil
       begin
+        studio = studio!("Race Escalation Co.")
+        game = game!(studio)
+        combat = mod!(game, "Combat")
+        version = version!(game, number: 1, status: RulebookVersion::STATUS_PUBLIC)
+        include_module!(version, combat)
+        race_report!(studio, game, version, combat, "seed-a-#{SecureRandom.hex(4)}@example.com")
+        race_report!(studio, game, version, combat, "seed-b-#{SecureRandom.hex(4)}@example.com")
+
         failures = race_two(%w[race-c@example.com race-d@example.com]) do |email|
           race_report!(studio, game, version, combat, email)
         end
 
         expect(failures.size.times.map { failures.pop }).to be_empty
-        expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(4)
-        expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
+        feedbacks = Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).to_a
+        escalations = Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).to_a
+        expect(feedbacks.size).to eq(4)
+        expect(escalations.size).to eq(1)
+        expect(feedbacks.map(&:priority)).to all(eq(Feedback::PRIORITY_ESCALATED))
+        expect(feedbacks.map(&:escalation_id)).to all(eq(escalations.first.id))
       ensure
         purge_race_rows!(studio, game)
       end
