@@ -81,17 +81,17 @@ RSpec.describe "escalation write safety" do
     end
 
     # Deletes every row the racing examples committed, newest tables first.
-    def purge_race_rows!(game)
+    def purge_race_rows!(studio, game)
       session_ids = PlaytestSession.where(rulebook_version_id: game.rulebook_version_ids).pluck(:id)
-      user_ids = PlaytestSession.where(id: session_ids).pluck(:user_id)
       Feedback.where(playtest_session_id: session_ids).delete_all
       Escalation.where(rule_module_id: game.rule_module_ids).delete_all
       PlaytestSession.where(id: session_ids).delete_all
       RulebookInclusion.where(rulebook_version_id: game.rulebook_version_ids).delete_all
       RulebookVersion.where(game_project_id: game.id).delete_all
-      User.where(id: user_ids).delete_all
+      User.where(studio_id: studio.id).delete_all
       RuleModule.where(game_project_id: game.id).delete_all
       GameProject.delete(game.id)
+      Studio.delete(studio.id)
     end
 
     # Two threads wait on the same two queues, then run their callback on
@@ -136,7 +136,7 @@ RSpec.describe "escalation write safety" do
         expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(3)
         expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
       ensure
-        purge_race_rows!(game)
+        purge_race_rows!(studio, game)
       end
     end
 
@@ -158,7 +158,7 @@ RSpec.describe "escalation write safety" do
         expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(4)
         expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
       ensure
-        purge_race_rows!(game)
+        purge_race_rows!(studio, game)
       end
     end
   end
