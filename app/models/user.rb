@@ -24,7 +24,7 @@ class User < ApplicationRecord
   before_validation(on: :create) { assign_studio_on_signup }
 
   def role_name
-    ROLES.keys.find { |_, v| v == role }&.to_s
+    ROLES.key(role)&.to_s
   end
 
   private

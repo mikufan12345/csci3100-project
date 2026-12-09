@@ -37,13 +37,16 @@ class Feedback < ApplicationRecord
   attribute :severity, :integer, default: 0
 
   validates :comments, presence: true
-  validates :severity, inclusion: { in: [0, 1, 2] }
+  validates :status, inclusion: { in: STATUSES.values }
+  validates :severity, inclusion: { in: SEVERITIES.values }
+  validates :priority, inclusion: { in: PRIORITIES.values }
 
   before_validation :assign_unreviewed_status, on: :create
   before_validation :clear_posted_priority, on: :create
   after_create :record_priority_escalation
   validate :session_meets_play_gate
   validate :module_included_in_version
+  validate :version_is_public_on_create, on: :create
   validate :freeze_comments, on: :update
   validate :freeze_archived_version, on: :update
 
@@ -99,6 +102,23 @@ class Feedback < ApplicationRecord
     return unless will_save_change_to_comments?
 
     errors.add(:comments, "cannot change after submission")
+  end
+
+  # BR4: new feedback cannot be submitted once the session's version has
+  # been archived (or is no longer public).
+  def version_is_public_on_create
+    version = playtest_session&.rulebook_version
+    return if version.nil?
+
+    current_status = version.persisted? ? version.reload.status : version.status
+    return if current_status == RulebookVersion::STATUS_PUBLIC
+
+    message = if current_status == RulebookVersion::STATUS_ARCHIVED
+                "Feedback cannot be submitted for an archived rulebook version."
+              else
+                "Feedback can only be submitted for a public rulebook version."
+              end
+    errors.add(:base, message)
   end
 
   # BR4: once the session's version is archived, no column of the row may

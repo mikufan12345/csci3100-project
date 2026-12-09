@@ -63,17 +63,19 @@ class RulebookVersionsController < ApplicationController
       return render plain: @version.errors.full_messages.join("\n"), status: :unprocessable_entity
     end
 
-    published = PublishRulebookVersion.new(
+    service = PublishRulebookVersion.new(
       version: @version,
       deprecate_module_ids: Array(params[:deprecate_ids]),
       replacements: replacements
-    ).call
+    )
 
-    if published
+    if service.call
       redirect_to game_project_path(@version.game_project)
     else
-      render plain: @version.errors.full_messages.presence&.join("\n") || "cannot publish",
-             status: :unprocessable_entity
+      message = service.failure_message.presence ||
+                @version.errors.full_messages.presence&.join("\n") ||
+                "cannot publish"
+      render plain: message, status: :unprocessable_entity
     end
   end
 

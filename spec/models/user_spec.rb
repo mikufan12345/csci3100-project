@@ -43,6 +43,12 @@ RSpec.describe User, type: :model do
       expect(user).not_to be_valid
     end
 
+    it "names every valid role" do
+      expect(User.new(role: User::PLAYTESTER).role_name).to eq("playtester")
+      expect(User.new(role: User::ARBITER).role_name).to eq("arbiter")
+      expect(User.new(role: User::STUDIO_ADMIN).role_name).to eq("studio_admin")
+    end
+
     # The competing insert commits on its own connection. The fixture
     # transaction would hide that row from the rescue lookup.
     describe "when two signups insert the same studio" do

@@ -1959,3 +1959,514 @@ Checks skipped:
 
 Nothing left failing. Left undone: pushing the branch and re-requesting the
 peer review.
+
+## 2026-12-09 — external review round 2, slice 1: archived-version create guard (Findings #1, #7)
+
+Requested work: execute findings #1 and #7 of the external review packet on a
+separate branch `review-fixes-external-round2` (base `7cc99d5`, origin/main).
+
+Files changed:
+
+- `spec/models/feedback_spec.rb`: three new examples — feedback created after
+  the session's version is archived is rejected and stores nothing; an
+  out-of-range `status` (99) is invalid on create; an out-of-range `priority`
+  (99) is invalid on update.
+- `app/models/feedback.rb`: new `version_is_public_on_create` validation
+  (`on: :create`) reloads the session's rulebook version and refuses anything
+  that is not `STATUS_PUBLIC`, closing the BR4 hole where a new feedback row
+  could be posted onto an archived version through an existing session. The
+  severity inclusion validation now uses `SEVERITIES.values`, and `status` and
+  `priority` gained inclusion validations over `STATUSES.values` /
+  `PRIORITIES.values`, so a bad integer fails in ActiveModel instead of
+  raising a PostgreSQL check-constraint error.
+
+The red commit was amended once: the first draft built the session after
+archiving the version, so `PlaytestSession.create!` failed on its own public-
+version requirement instead of on the missing guard. The corrected example
+builds the session first, then archives via `update_columns`, and the red was
+re-verified against the unfixed model with `git stash push -- app/models/feedback.rb`
+(3 failed examples, feedback on the archived version reported valid), then the
+stash was popped.
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/feedback_spec.rb` (red): `13 examples, 3 failures`.
+- `bin/rspec spec/models/feedback_spec.rb` (green): `13 examples, 0 failures`.
+- `bin/rspec spec/requests/feedbacks_spec.rb spec/models/playtest_session_spec.rb`: `23 examples, 0 failures`.
+- `bundle exec cucumber features/archived_feedback_readonly.feature features/log_session_and_feedback.feature`: `17 scenarios (17 passed)`, `319 steps (319 passed)`.
+
+Commits: red `0a511d0` (`0a511d0fb1acdc0a1605c50b5dea4b636f185ff3`), green
+`9f8a5e6` (`9f8a5e6ff24c7197918b49aa83ed7e48f21c4a33`). Not pushed; no
+Actions URL. Nothing left failing.
+
+## 2026-12-09 — external review round 2, slice 2: User#role_name (Finding #5)
+
+Requested work: execute finding #5 of the external review packet.
+
+Files changed:
+
+- `spec/models/user_spec.rb`: one new example asserting `role_name` returns
+  `"playtester"`, `"arbiter"`, and `"studio_admin"` for the three valid roles.
+- `app/models/user.rb`: `role_name` now reads `ROLES.key(role)&.to_s`. The old
+  body iterated `ROLES.keys` with two block args, so the value block variable
+  was always `nil` and the method returned `nil` for every valid role.
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/user_spec.rb` (red): `9 examples, 1 failure` —
+  `role_name` returned `nil` for `User::PLAYTESTER`.
+- `bin/rspec spec/models/user_spec.rb` (green): `9 examples, 0 failures`.
+
+Commits: red `33548ed` (`33548edd38c9dc29d884854f5d970274b14666cf`), green
+`cc6852d` (`cc6852d2fe045dfbf689a68e38022fe3446f29a6`). Not pushed. Nothing
+left failing.
+
+## 2026-12-09 — external review round 2, slice 3: RuleModule escalations cleanup (Finding #6)
+
+Requested work: execute finding #6 of the external review packet.
+
+Files changed:
+
+- `spec/models/rule_module_spec.rb`: one new example creating an `Escalation`
+  for `Combat`, destroying the module, and asserting no escalation remains.
+- `app/models/rule_module.rb`: added `has_many :escalations, dependent: :destroy`.
+  Destroying a `RuleModule`, `GameProject`, or `Studio` no longer leaves
+  orphaned `Escalation` rows.
+
+The optional follow-up migration adding database foreign keys for
+`escalations.rule_module_id` and `feedbacks.escalation_id` was NOT done; the
+review marked it optional and the model-level cascade covers the reported
+orphaning. Recorded here as left undone.
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/rule_module_spec.rb` (red): `6 examples, 1 failure` —
+  expected 0 escalations after destroy, got 1.
+- `bin/rspec spec/models/rule_module_spec.rb` (green): `6 examples, 0 failures`.
+
+Commits: red `1711831` (`17118319ba7addfa10d5d404d4dbe3778fdcf838`), green
+`1f6a9a9` (`1f6a9a90c94b648af6a839d329e157f162a8dd6f`). Not pushed. Nothing
+left failing.
+
+## 2026-12-09 — external review round 2, slice 4: escalation race safety (Finding #2)
+
+Requested work: execute finding #2 of the external review packet.
+
+Files changed:
+
+- `spec/services/escalation_safety_spec.rb`: a new context with
+  `self.use_transactional_tests = false` (the transactional examples could not
+  expose the race because every thread shares one serialized connection). Two
+  examples commit real rows and race two threads on separate pooled
+  connections via shared `ready`/`go` queues: the 2nd+3rd distinct playtesters
+  and the 3rd+4th distinct playtesters. Each example deletes its committed
+  rows again in an `ensure` block.
+- `app/services/escalate_feedback.rb`: `call` now takes a row lock on the
+  target `RuleModule` (`RuleModule.lock.find`) before counting distinct
+  playtesters, so a concurrent reporter always sees the earlier reporter's
+  committed row instead of both counting 2 and returning early. The escalation
+  lookup switched from `find_or_create_by!` to `create_or_find_by!` as
+  defense-in-depth: the losing insert race falls back to the SELECT instead of
+  raising `RecordNotUnique` and aborting the feedback save.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/escalation_safety_spec.rb` (red): `4 examples, 1 failure`
+  — the 2nd+3rd race produced 0 escalations for 3 distinct playtesters.
+- `bin/rspec spec/services/escalation_safety_spec.rb spec/services/escalate_feedback_spec.rb`
+  (green): `10 examples, 0 failures`.
+- `bin/rspec spec/services/escalation_safety_spec.rb` run three times after the
+  fix: `4 examples, 0 failures` each time (flakiness check).
+- `bin/rspec spec/requests/escalations_spec.rb`: `4 examples, 0 failures`.
+
+Commits: red `64524ea` (`64524ea03e881c70e7438ca6fe4c02392e6c0952`), green
+`601ad12` (`601ad121f68a7ff1e934962ff0707bc4db1d1a86`). Not pushed. Nothing
+left failing.
+
+## 2026-12-09 — external review round 2, slice 5: publish failure message (Finding #4)
+
+Requested work: execute finding #4 of the external review packet.
+
+Files changed:
+
+- `spec/requests/rulebook_versions_spec.rb`: one new example posting
+  `/rulebook_versions/:id/publish` for a PUBLIC version as `alice` and
+  expecting 422 with `"only a draft version can be published"`.
+- `app/controllers/rulebook_versions_controller.rb`: `#publish` keeps the
+  `PublishRulebookVersion` instance and renders
+  `service.failure_message.presence || @version.errors.full_messages.presence&.join("\n") || "cannot publish"`.
+  Rollback paths inside the service reassign its own `@version` and populate
+  `failure_message` without adding errors to the caller's object, so the old
+  body fell back to the generic `"cannot publish"`.
+
+Commands run and printed results:
+
+- `bin/rspec spec/requests/rulebook_versions_spec.rb` (red): `12 examples, 1 failure`
+  — body was `"cannot publish"`.
+- `bin/rspec spec/requests/rulebook_versions_spec.rb spec/services/publish_rulebook_version_spec.rb spec/services/publish_concurrency_spec.rb spec/services/publish_input_validation_spec.rb`
+  (green): `34 examples, 0 failures`.
+
+Commits: red `50812a3` (`50812a308d3715c5385d9da201aa61216f2b70f9`), green
+`3bded8c` (`3bded8cf43667d515a6d3d63e1118a20217402ec`). Not pushed. Nothing
+left failing.
+
+## 2026-12-09 — external review round 2, slice 6: render.yaml (Finding #3)
+
+Requested work: execute finding #3 of the external review packet.
+
+Files changed:
+
+- `spec/deployment_config_spec.rb`: one new example asserting `render.yaml`
+  includes `assets:precompile`, `databases:`, and `fromDatabase:`, and does not
+  include `type: pserv`.
+- `render.yaml`: `buildCommand` is now `bundle install && SECRET_KEY_BASE_DUMMY=1
+  bundle exec rails assets:precompile` (the `runtime: ruby` build never used
+  the Dockerfile, and `config.assets.compile = false` in production would 500
+  on any page rendering `stylesheet_link_tag`). The Postgres service moved from
+  a `services:` entry with `type: pserv` to a top-level `databases:` entry
+  (`plan: free`), and the web service wires `DATABASE_URL` via `fromDatabase`
+  (`connectionString`).
+
+Commands run and printed results:
+
+- `bin/rspec spec/deployment_config_spec.rb` (red): `4 examples, 1 failure` —
+  missing `assets:precompile`.
+- `bin/rspec spec/deployment_config_spec.rb` (green): `4 examples, 0 failures`.
+
+Commits: red `cfa32cd` (`cfa32cd8a61d7bd251694393c4e836fd30bac46c`), green
+`46bac02` (`46bac02214563b835b6a7377f20b623162116a80`). Not pushed. The Render
+Blueprint itself was not redeployed and `curl -I .../up` was not run; runtime
+confirmation needs a real Render deploy. Nothing left failing.
+
+## 2026-12-09 — external review round 2: full verification, README refresh
+
+Requested work: run the review's grouped verification commands and refresh the
+README's stale test counts.
+
+Commands run and printed results:
+
+- `bin/rspec` (the review's seven target spec files): `62 examples, 0 failures`.
+- `bundle exec cucumber features/log_session_and_feedback.feature features/archived_feedback_readonly.feature features/priority_escalation.feature features/publish_rulebook.feature`:
+  `38 scenarios (38 passed)`, `682 steps (682 passed)`.
+- `bundle exec rake test:all`: `171 examples, 0 failures` (RSpec); `88 scenarios
+  (88 passed)`, `1401 steps (1401 passed)` (Cucumber); `Combined app/ coverage
+  607 / 625 (97.12%)`.
+- `gh pr view 3` / `gh pr view 4`: both `MERGED` (2026-12-07 and 2026-12-08).
+
+Files changed:
+
+- `README.md`: the Tests section now prints the 2026-12-09 counts (171 / 88 /
+  607 of 625, 97.12%); the Submission record marks PR #3 merged, adds PR #4 and
+  `origin/main` at `7cc99d5`, and notes that `review-fixes-external-round2` is
+  not pushed and has no Actions run of its own.
+
+Checks skipped: no push, so no Actions URL exists for this branch; the Render
+deploy was not re-run. Left undone: pushing the branch, opening a PR, and the
+final submission SHA/CI line in the README once the branch is pushed.
+
+## 2026-12-09 — external review round 2: push the branch
+
+Requested work: push `review-fixes-external-round2` and open a pull request.
+
+Commands run and printed results:
+
+- `git push -u origin review-fixes-external-round2`: `* [new branch] review-fixes-external-round2 -> review-fixes-external-round2`. The remote printed the compare URL `https://github.com/mikufan12345/csci3100-project/pull/new/review-fixes-external-round2`.
+- `gh pr create --base main --head review-fixes-external-round2 …`: failed with `GraphQL: must be a collaborator (createPullRequest)`. `gh auth status`: logged in as `glitchisaboomer`, which is not a collaborator on the repository. The push works through the stored SSH key, but no API token for the pushing account exists, so the PR cannot be opened from this machine. Same blocker as the earlier entry for `fill-specification-gaps`.
+
+Files changed:
+
+- `README.md`: the Submission record line for this branch now says the branch is pushed and the PR is opened manually; no Actions run exists for the branch until the PR or a `main` push.
+
+Checks skipped: no Actions run for this branch (CI runs on `main` pushes and pull requests only). Left undone: opening the PR (needs the repository owner's account) and the README submission SHA/CI line once the PR exists.
+
+## 2026-12-09 — external review round 2: clean up race-spec leftovers
+
+Requested work: apply the one low-severity finding from the second external
+review. The reviewer said the non-transactional escalation race specs committed
+a studio that `purge_race_rows!` did not delete, and could also leave behind a
+user whose thread failed after `member!` committed but before `session!`.
+
+Files changed:
+
+- `spec/services/escalation_safety_spec.rb`: `purge_race_rows!` now accepts the
+  studio as well as the game, deletes users by `studio_id` instead of deriving
+  ids only from sessions, and deletes the studio last. Both non-transactional
+  race examples call `purge_race_rows!(studio, game)` from `ensure`.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/escalation_safety_spec.rb spec/models/user_spec.rb`:
+  failed before RSpec started with `Activating bundler (~> 2.6) failed: Could
+  not find 'bundler' (~> 2.6) - did find: [bundler-2.4.19]` and exit code 42.
+  `ruby -v` printed `ruby 3.2.3`; `Gemfile.lock` requires `ruby 3.3.8p144` and
+  Bundler `2.6.9`; `mise ls` showed only Java. This is a local toolchain
+  mismatch, not a test result.
+- `git diff --check`: no output.
+- `git commit -m "test: clean up committed race spec rows"`: created
+  `c0fc0f5` (`c0fc0f54e923463049824202d6d2fe5c9280cd59`).
+- `git push -u origin fix/external-round2-test-cleanup`: failed with
+  `Permission to mikufan12345/csci3100-project.git denied to glitchisaboomer`
+  and `The requested URL returned error: 403`.
+- `git push -u git@github.com:mikufan12345/csci3100-project.git fix/external-round2-test-cleanup`:
+  succeeded: `* [new branch] fix/external-round2-test-cleanup -> fix/external-round2-test-cleanup`.
+  The remote printed `https://github.com/mikufan12345/csci3100-project/pull/new/fix/external-round2-test-cleanup`.
+- `gh pr create --base review-fixes-external-round2 --head fix/external-round2-test-cleanup …`:
+  failed with `GraphQL: must be a collaborator (createPullRequest)`.
+  `gh auth status` is logged in as `glitchisaboomer`, not a repository
+  collaborator. `gh pr list --state all` still shows PRs #1-#4 only.
+- `git ls-remote --heads origin fix/external-round2-test-cleanup`: printed
+  `c0fc0f54e923463049824202d6d2fe5c9280cd59 refs/heads/fix/external-round2-test-cleanup`.
+
+Checks skipped: `bundle exec rake test:all` was not run because the first
+grouped verification command stopped on the Bundler mismatch. GitHub Actions
+was not started because the PR could not be opened from this account. No
+Actions URL exists for commit `c0fc0f5`. Left undone: open the PR from the
+repository owner's account, read the Actions result, confirm
+`Studio.where(name: "Race Escalation Co.").count == 0` in CI or a Ruby 3.3
+environment, and append the resulting SHA/CI line to the README.
+
+## 2026-12-09 — external review round 2: open PR #5
+
+Requested work: open the pull request for the race-spec cleanup after the
+repository owner authenticated an additional `gh` account.
+
+Commands run and printed results:
+
+- `gh auth status`: `mikufan12345` is active and has scopes `gist`, `read:org`,
+  `repo`, `workflow`; `glitchisaboomer` remains stored but inactive with scopes
+  `gist`, `read:org`, `repo`.
+- `gh pr create --base review-fixes-external-round2 --head fix/external-round2-test-cleanup …`:
+  printed `https://github.com/mikufan12345/csci3100-project/pull/5`.
+- `gh pr view 5 --json …`: state `OPEN`, base `review-fixes-external-round2`,
+  head `fix/external-round2-test-cleanup`, head SHA
+  `fdba5c63aaaf5b8722ad59cf4436ece701401760`, mergeable `MERGEABLE`. The CI
+  check named `test` was `IN_PROGRESS` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48260626626/job/148153297707.
+
+Files changed: none in this slice; the PR points at the two commits already
+recorded above.
+
+Checks skipped: none after PR creation, but the CI result is still pending at
+the time of this entry. Left undone: read the final Actions conclusion, merge
+the PR if it passes, and update the README with the final SHA/CI line.
+
+## 2026-12-09 — external review round 2: retarget PR #5 to main
+
+Requested work: include the full external review round 2 history in PR #5
+instead of showing only the race-spec cleanup commits.
+
+Commands run and printed results:
+
+- `git rev-list --count origin/review-fixes-external-round2..HEAD`: `3`.
+- `git rev-list --count main..HEAD`: `17` (the 14 round-2 commits plus the
+  three cleanup commits).
+- `gh pr view 5 --json commits --jq '.commits | length'`: `3` before this slice.
+
+Files changed: none in this slice; this retargets the existing PR.
+
+Checks skipped: no tests were run in this slice. Left undone: run the CI check
+after the retarget and record its conclusion.
+
+## 2026-12-09 — external review round 2: PR #5 CI failure
+
+Requested work: read the GitHub Actions result for PR #5 after it was
+retargeted to `main`.
+
+Commands run and printed results:
+
+- `gh pr view 5 --json …`: head
+  `9325363fa9c56493f9acb3293e5df58abe1ad100`, base `main`, 18 commits, CI
+  check `test` `COMPLETED FAILURE` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261549368/job/148156407563.
+- `gh run view 48261549368 --log-failed`: RSpec printed
+  `171 examples, 1 failure` for
+  `escalation write safety when threads race on committed rows keeps one
+  escalation when the 3rd and 4th distinct playtesters race`; the failure was
+  `expect(failures).to be_empty` because a thread queued an exception.
+- The full PostgreSQL log in the job showed a deadlock between two threads
+  executing `SELECT ... FOR UPDATE` on `rule_modules`, which comes from
+  `RuleModule.lock.find` in `EscalateFeedback#call`. The module-row lock was
+  taken in autocommit and released before the surrounding feedback transaction
+  committed, so the race was not serialized as intended.
+- Failed-job rerun: completed with the same failure and the same deadlock.
+
+Files changed: none. Checks skipped: no local RSpec or Cucumber run, because
+the local Ruby is 3.2.3 while the lockfile requires Ruby 3.3.8 and Bundler
+2.6.9. Left undone: fix the escalation locking and re-run CI.
+
+## 2026-12-09 — external review round 2: CI check recording
+
+Requested work: record the GitHub Actions check states for PR #5.
+
+Commands run and printed results:
+
+- `gh api repos/mikufan12345/csci3100-project/commits/3d39265d227b1e3abbf8997b0f386c363bfeb651/check-runs`:
+  `test completed failure` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261154886/job/148155103341.
+- `gh api repos/mikufan12345/csci3100-project/commits/9325363fa9c56493f9acb3293e5df58abe1ad100/check-runs`:
+  `test completed failure` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261549368/job/148156407563.
+- `git config --local user.name` / `user.email`: `mikufan12345` /
+  `298212556+mikufan12345@users.noreply.github.com`.
+
+Files changed: none. Checks skipped: no local RSpec run. Left undone: fix the
+escalation race and reach a passing CI check.
+
+## 2026-12-09 — external review round 2: verify PR #5 state
+
+Requested work: confirm the pull request base and commit list after the
+retarget.
+
+Commands run and printed results:
+
+- `gh pr view 5 --json number,title,state,url,baseRefName,headRefName,headRefOid,commits,statusCheckRollup`:
+  PR #5 `OPEN`, base `main`, head
+  `fix/external-round2-test-cleanup`, 18 commits, all authors `mikufan12345`.
+  The CI check was `COMPLETED FAILURE`.
+- `git config --local user.name` / `user.email` printed `mikufan12345` and
+  `298212556+mikufan12345@users.noreply.github.com`.
+
+Files changed: none. Checks skipped: none in this verification slice. Left
+undone: fix the failing escalation race spec and re-run CI.
+
+## 2026-12-09 — diagnose and reproduce the escalation CI failure locally
+
+Requested work: determine why tests fail, and make the local test environment
+match the project so the failure can be reproduced.
+
+The latest Actions run at the pushed commit `4aab349` failed the escalation
+race spec. Earlier Actions logs identify the underlying app failure: concurrent
+feedback creation deadlocked on the `rule_modules` row lock in
+`EscalateFeedback#call`. The current working tree already had uncommitted
+changes replacing that lock with a PostgreSQL transaction advisory lock. I
+preserved those changes and tested them locally. The new local spec assertion
+also had a separate bug: it called `map` on `Thread::Queue`, which does not
+implement `map`; I changed it to drain the queue before asserting it is empty.
+
+The preinstalled local Ruby was 3.2.3 (project requires 3.3.8), `bundle` was
+missing, and PostgreSQL client/server binaries were absent. I installed Ruby
+3.3.8 with mise, Bundler 2.6.9 and the bundle, then pulled and started a
+PostgreSQL 16 Docker container on port 5432. These changes are local to the
+machine and are not repository files.
+
+Commands run and printed results:
+
+- `ruby -v`: `3.2.3`; `bundle -v`: `command not found`; `pg_isready`:
+  `command not found`.
+- `mise install ruby@3.3.8`: installed successfully. `gem install bundler -v
+  2.6.9`: installed successfully.
+- `docker pull postgres:16` and container startup: succeeded;
+  `pg_isready`: `/var/run/postgresql:5432 - accepting connections`.
+- `bundle _2.6.9_ install`: `Bundle complete! 20 Gemfile dependencies, 116
+  gems now installed.`
+- `RAILS_ENV=test bundle exec rails db:prepare`: succeeded.
+- Initial `bin/rspec spec/services/escalation_safety_spec.rb`: 5 examples, 2
+  failures because `Thread::Queue#map` is undefined. After fixing the assertion,
+  the same spec passed: 5 examples, 0 failures, including both threaded races.
+- `bin/rspec --format progress`: 172 examples, 0 failures; line coverage
+  567/627 (90.43%).
+- `bundle exec cucumber`: 88 scenarios, 1401 steps, all passed.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 609 / 627
+  (97.13%)`.
+- `git diff --check`: passed.
+
+Files changed: `spec/services/escalation_safety_spec.rb` (the two race
+assertions now drain the failure queue); `docs/work_log.md` (this entry).
+`app/services/escalate_feedback.rb` also remains modified in the worktree from
+before this diagnostic; I did not change it. No commit was made or pushed. The
+latest GitHub Actions result is still the failure for pushed SHA `4aab349`
+(https://github.com/mikufan12345/csci3100-project/actions/runs/48263214185/job/148162015465);
+the local modifications have not been run in CI. PostgreSQL's adapter emitted
+an `unknown OID 2278` warning for the advisory-lock function's `void` return,
+but the tests passed. Left undone: commit/push the current working changes and
+confirm a green Actions run.
+
+## 2026-12-09 — commit and push BR3 escalation race fix
+
+Requested work: commit the escalation race changes, verify the complete test
+suite locally, and push the branch. I committed the advisory-lock serialization
+in `app/services/escalate_feedback.rb`, the queue-draining assertions in
+`spec/services/escalation_safety_spec.rb`, and the preceding diagnostic record
+in this log. The test setup now uses the project's Ruby 3.3.8, Bundler 2.6.9,
+and PostgreSQL 16.
+
+Commands run and printed results:
+
+- `mise exec ruby@3.3.8 -- env DATABASE_URL=postgres://postgres:postgres@localhost:5432 RAILS_ENV=test bundle _2.6.9_ exec rails db:prepare`: succeeded.
+- `mise exec ruby@3.3.8 -- env DATABASE_URL=postgres://postgres:postgres@localhost:5432 RAILS_ENV=test bundle _2.6.9_ exec rake test:all`: RSpec `172 examples, 0 failures`; Cucumber `88 scenarios (88 passed)`, `1401 steps (1401 passed)`; coverage gate `609 / 627 (97.13%)`.
+- `git diff --check`: passed.
+- `git push origin HEAD:refs/heads/fix/external-round2-test-cleanup`: pushed commit `28d8863c8c661f3aed258e0e1db379dd967366cc` (`4aab349..28d8863`).
+
+The implementation and test changes are committed as `28d8863` and pushed to
+`origin/fix/external-round2-test-cleanup`. This work-log update remains to be
+committed and pushed. No local tests were skipped. GitHub Actions was not
+checked in this slice; the local test suite and coverage gate passed.
+
+## 2026-12-09 — execute external review round 2 findings (PR #5)
+
+Requested work: apply the external reviewer's report on PR #5
+(`fix/external-round2-test-cleanup`, head `583c68c`) — five findings on the
+BR3 advisory lock, its race specs, the BR4 draft-version error message, and
+stale README counts.
+
+Test-first slices, on branch `fix/external-round2-test-cleanup` rebased on the
+PR head:
+
+- Red commit `5797750`
+  (`test: red — direct-call lock must hold a transaction; draft version must
+  not say archived`). Adds
+  `spec/services/escalation_safety_spec.rb` "holds the advisory lock inside a
+  transaction when the service is called directly" (spies `execute`, asserts
+  `open_transactions >= 1` when the lock SQL runs, non-transactional context
+  with nil-safe purge) and `spec/models/feedback_spec.rb` "names a draft
+  version as a public-version problem, not an archive problem". Both failed as
+  expected: the draft case printed "archived rulebook version", and the
+  direct call recorded no `execute` (the lock ran via `select_value` with no
+  transaction).
+- Green commit `b100517` (`fix: hold the BR3 advisory lock in a transaction,
+  quiet the void-OID warning, name draft versions accurately`).
+  `app/services/escalate_feedback.rb`: wraps lock + escalation in
+  `ActiveRecord::Base.transaction` with the body moved to a private
+  `escalate!` (no non-local `return` inside the block); switches the lock to
+  `connection.execute` (bypasses the `unknown OID 2278` type-map warning);
+  adds `require "zlib"` and drops the unused `LOCK_NAMESPACE`.
+  `app/models/feedback.rb`: `version_is_public_on_create` now says
+  "Feedback can only be submitted for a public rulebook version." for a draft
+  and keeps the archived wording only for `STATUS_ARCHIVED`.
+  `spec/services/escalation_safety_spec.rb`: the advisory-lock spy moves from
+  `select_value` to `execute`; `purge_race_rows!` is nil-safe for partial
+  setup; both race examples move setup inside `begin ... ensure` and now
+  assert `priority` and `escalation_id` on every raced feedback row.
+
+Environment note: the system PostgreSQL 14 cluster could not be started
+without root (`/var/run/postgresql` missing, sudo needs a password). Restarted
+the user-local server instead: `pg_ctl -D ~/pgdata start` (trust auth, port
+5432), then `RAILS_ENV=test bin/rails db:prepare` (one pending migration
+applied to the test database).
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/feedback_spec.rb -e "names a draft version"
+  spec/services/escalation_safety_spec.rb -e "holds the advisory lock"`:
+  2 examples, 2 failures (the red state above; also reproduced the
+  `unknown OID 2278` warning for the advisory lock).
+- `bin/rspec spec/services/escalation_safety_spec.rb
+  spec/services/escalate_feedback_spec.rb spec/models/feedback_spec.rb`:
+  26 examples, 0 failures, no OID warning on stderr.
+- `bundle exec rake test:all`: RSpec `174 examples, 0 failures`; Cucumber
+  `88 scenarios (88 passed)`, `1401 steps (1401 passed)`; coverage gate
+  `616 / 634 (97.16%)`.
+- `git diff --check`: passed (run after the doc slice below).
+
+Docs: `README.md` refreshes the observed `rake test:all` counts (171 → 174,
+607/625 → 616/634) and the submission record now names PR #5 on
+`fix/external-round2-test-cleanup` instead of the old "no PR yet" note.
+
+Both code commits are pushed to `origin/fix/external-round2-test-cleanup`,
+which updates PR #5. GitHub Actions for the new head was not checked in this
+slice. No tests were skipped; nothing is left failing.
+
+Follow-up on the entry above, same day: GitHub Actions run
+https://github.com/mikufan12345/csci3100-project/actions/runs/48307044937
+(`CI`, head `7bba94a`) completed with `success`. This docs-only commit is
+pushed on top; its own Actions result was not checked.

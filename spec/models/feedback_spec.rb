@@ -99,4 +99,38 @@ RSpec.describe Feedback, type: :model do
     expect(feedback.reload.priority).to eq(0)
     expect(Escalation.count).to eq(0)
   end
+
+  it "rejects new feedback once the session's version has been archived" do
+    session = session!(playtester, version, minutes: 30, scenarios: 2)
+    version.update_columns(status: RulebookVersion::STATUS_ARCHIVED)
+    feedback = build_feedback(session, "Late note.")
+    expect(feedback).not_to be_valid
+    expect(feedback.errors.full_messages.join(" ")).to include("archived rulebook version")
+    expect { feedback.save }.not_to change(Feedback, :count)
+  end
+
+  it "names a draft version as a public-version problem, not an archive problem" do
+    session = session!(playtester, version, minutes: 30, scenarios: 2)
+    version.update_columns(status: RulebookVersion::STATUS_DRAFT)
+    feedback = build_feedback(session, "Early note.")
+    expect(feedback).not_to be_valid
+    messages = feedback.errors.full_messages.join(" ")
+    expect(messages).to include("public rulebook version")
+    expect(messages).not_to include("archived rulebook version")
+    expect { feedback.save }.not_to change(Feedback, :count)
+  end
+
+  it "rejects an out-of-range status" do
+    feedback = build_feedback(qualified, "Bad status.", status: 99)
+    expect(feedback).not_to be_valid
+    expect(feedback.errors[:status]).not_to be_empty
+  end
+
+  it "rejects an out-of-range priority on update" do
+    feedback = build_feedback(qualified, "Keep this sentence.")
+    feedback.save!
+    feedback.priority = 99
+    expect(feedback).not_to be_valid
+    expect(feedback.errors[:priority]).not_to be_empty
+  end
 end
