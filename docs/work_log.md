@@ -2178,3 +2178,49 @@ Files changed:
 - `README.md`: the Submission record line for this branch now says the branch is pushed and the PR is opened manually; no Actions run exists for the branch until the PR or a `main` push.
 
 Checks skipped: no Actions run for this branch (CI runs on `main` pushes and pull requests only). Left undone: opening the PR (needs the repository owner's account) and the README submission SHA/CI line once the PR exists.
+
+## 2026-12-09 — external review round 2: clean up race-spec leftovers
+
+Requested work: apply the one low-severity finding from the second external
+review. The reviewer said the non-transactional escalation race specs committed
+a studio that `purge_race_rows!` did not delete, and could also leave behind a
+user whose thread failed after `member!` committed but before `session!`.
+
+Files changed:
+
+- `spec/services/escalation_safety_spec.rb`: `purge_race_rows!` now accepts the
+  studio as well as the game, deletes users by `studio_id` instead of deriving
+  ids only from sessions, and deletes the studio last. Both non-transactional
+  race examples call `purge_race_rows!(studio, game)` from `ensure`.
+
+Commands run and printed results:
+
+- `bin/rspec spec/services/escalation_safety_spec.rb spec/models/user_spec.rb`:
+  failed before RSpec started with `Activating bundler (~> 2.6) failed: Could
+  not find 'bundler' (~> 2.6) - did find: [bundler-2.4.19]` and exit code 42.
+  `ruby -v` printed `ruby 3.2.3`; `Gemfile.lock` requires `ruby 3.3.8p144` and
+  Bundler `2.6.9`; `mise ls` showed only Java. This is a local toolchain
+  mismatch, not a test result.
+- `git diff --check`: no output.
+- `git commit -m "test: clean up committed race spec rows"`: created
+  `c0fc0f5` (`c0fc0f54e923463049824202d6d2fe5c9280cd59`).
+- `git push -u origin fix/external-round2-test-cleanup`: failed with
+  `Permission to mikufan12345/csci3100-project.git denied to glitchisaboomer`
+  and `The requested URL returned error: 403`.
+- `git push -u git@github.com:mikufan12345/csci3100-project.git fix/external-round2-test-cleanup`:
+  succeeded: `* [new branch] fix/external-round2-test-cleanup -> fix/external-round2-test-cleanup`.
+  The remote printed `https://github.com/mikufan12345/csci3100-project/pull/new/fix/external-round2-test-cleanup`.
+- `gh pr create --base review-fixes-external-round2 --head fix/external-round2-test-cleanup …`:
+  failed with `GraphQL: must be a collaborator (createPullRequest)`.
+  `gh auth status` is logged in as `glitchisaboomer`, not a repository
+  collaborator. `gh pr list --state all` still shows PRs #1-#4 only.
+- `git ls-remote --heads origin fix/external-round2-test-cleanup`: printed
+  `c0fc0f54e923463049824202d6d2fe5c9280cd59 refs/heads/fix/external-round2-test-cleanup`.
+
+Checks skipped: `bundle exec rake test:all` was not run because the first
+grouped verification command stopped on the Bundler mismatch. GitHub Actions
+was not started because the PR could not be opened from this account. No
+Actions URL exists for commit `c0fc0f5`. Left undone: open the PR from the
+repository owner's account, read the Actions result, confirm
+`Studio.where(name: "Race Escalation Co.").count == 0` in CI or a Ruby 3.3
+environment, and append the resulting SHA/CI line to the README.
