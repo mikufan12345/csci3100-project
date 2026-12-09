@@ -55,9 +55,9 @@ bundle exec rake test:all
 
 `bundle exec rake test:all` on this tree, on 2026-12-09, printed:
 
-- RSpec: 171 examples, 0 failures
+- RSpec: 174 examples, 0 failures
 - Cucumber: 88 scenarios (88 passed), 1401 steps (1401 passed)
-- Combined app/ coverage 607 / 625 (97.12%)
+- Combined app/ coverage 616 / 634 (97.16%)
 
 That run is local. It is not a GitHub Actions run.
 
@@ -90,7 +90,7 @@ Each studio seed includes one game, two modules, one public version that include
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
 - Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), plus the review fixes on branch `fill-specification-gaps`. The branch is pushed as PR #3: https://github.com/mikufan12345/csci3100-project/pull/3 (merged 2026-12-07).
 - PR #4 (`review-fixes-and-restyle`): https://github.com/mikufan12345/csci3100-project/pull/4 (merged 2026-12-08). `origin/main` is at the merge commit `7cc99d5`.
-- External review round 2 is executed on branch `review-fixes-external-round2`, pushed to `origin`. The PR is opened manually because the stored `gh` token is not a collaborator; CI runs on push to `main` or on the pull request, so this branch has no Actions run of its own until then.
+- PR #5 (`fix/external-round2-test-cleanup`, external review round 2 fixes): https://github.com/mikufan12345/csci3100-project/pull/5 (open against `main`).
 - PR #3 CI for head `3e95495` (the review fixes, rewritten without the attribution footer): https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642 (`test` passed, 55s). The earlier head `2d4dfae` passed in https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test`, 59s).
 - Deployed URL: none recorded.
 

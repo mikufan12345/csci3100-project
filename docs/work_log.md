@@ -2401,3 +2401,67 @@ The implementation and test changes are committed as `28d8863` and pushed to
 `origin/fix/external-round2-test-cleanup`. This work-log update remains to be
 committed and pushed. No local tests were skipped. GitHub Actions was not
 checked in this slice; the local test suite and coverage gate passed.
+
+## 2026-12-09 — execute external review round 2 findings (PR #5)
+
+Requested work: apply the external reviewer's report on PR #5
+(`fix/external-round2-test-cleanup`, head `583c68c`) — five findings on the
+BR3 advisory lock, its race specs, the BR4 draft-version error message, and
+stale README counts.
+
+Test-first slices, on branch `fix/external-round2-test-cleanup` rebased on the
+PR head:
+
+- Red commit `5797750`
+  (`test: red — direct-call lock must hold a transaction; draft version must
+  not say archived`). Adds
+  `spec/services/escalation_safety_spec.rb` "holds the advisory lock inside a
+  transaction when the service is called directly" (spies `execute`, asserts
+  `open_transactions >= 1` when the lock SQL runs, non-transactional context
+  with nil-safe purge) and `spec/models/feedback_spec.rb` "names a draft
+  version as a public-version problem, not an archive problem". Both failed as
+  expected: the draft case printed "archived rulebook version", and the
+  direct call recorded no `execute` (the lock ran via `select_value` with no
+  transaction).
+- Green commit `b100517` (`fix: hold the BR3 advisory lock in a transaction,
+  quiet the void-OID warning, name draft versions accurately`).
+  `app/services/escalate_feedback.rb`: wraps lock + escalation in
+  `ActiveRecord::Base.transaction` with the body moved to a private
+  `escalate!` (no non-local `return` inside the block); switches the lock to
+  `connection.execute` (bypasses the `unknown OID 2278` type-map warning);
+  adds `require "zlib"` and drops the unused `LOCK_NAMESPACE`.
+  `app/models/feedback.rb`: `version_is_public_on_create` now says
+  "Feedback can only be submitted for a public rulebook version." for a draft
+  and keeps the archived wording only for `STATUS_ARCHIVED`.
+  `spec/services/escalation_safety_spec.rb`: the advisory-lock spy moves from
+  `select_value` to `execute`; `purge_race_rows!` is nil-safe for partial
+  setup; both race examples move setup inside `begin ... ensure` and now
+  assert `priority` and `escalation_id` on every raced feedback row.
+
+Environment note: the system PostgreSQL 14 cluster could not be started
+without root (`/var/run/postgresql` missing, sudo needs a password). Restarted
+the user-local server instead: `pg_ctl -D ~/pgdata start` (trust auth, port
+5432), then `RAILS_ENV=test bin/rails db:prepare` (one pending migration
+applied to the test database).
+
+Commands run and printed results:
+
+- `bin/rspec spec/models/feedback_spec.rb -e "names a draft version"
+  spec/services/escalation_safety_spec.rb -e "holds the advisory lock"`:
+  2 examples, 2 failures (the red state above; also reproduced the
+  `unknown OID 2278` warning for the advisory lock).
+- `bin/rspec spec/services/escalation_safety_spec.rb
+  spec/services/escalate_feedback_spec.rb spec/models/feedback_spec.rb`:
+  26 examples, 0 failures, no OID warning on stderr.
+- `bundle exec rake test:all`: RSpec `174 examples, 0 failures`; Cucumber
+  `88 scenarios (88 passed)`, `1401 steps (1401 passed)`; coverage gate
+  `616 / 634 (97.16%)`.
+- `git diff --check`: passed (run after the doc slice below).
+
+Docs: `README.md` refreshes the observed `rake test:all` counts (171 → 174,
+607/625 → 616/634) and the submission record now names PR #5 on
+`fix/external-round2-test-cleanup` instead of the old "no PR yet" note.
+
+Both code commits are pushed to `origin/fix/external-round2-test-cleanup`,
+which updates PR #5. GitHub Actions for the new head was not checked in this
+slice. No tests were skipped; nothing is left failing.
