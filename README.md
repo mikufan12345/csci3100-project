@@ -86,11 +86,12 @@ Each studio seed includes one game, two modules, one public version that include
 ## Submission record
 
 - Repository: https://github.com/mikufan12345/csci3100-project
-- Last pushed commit with a recorded Actions run: `9fd01b1`
-- CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/46684727137 (success)
+- Last pushed commit with a recorded Actions run: `51e3c5c` (current head of `main`)
+- CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/48334648740 (success)
 - Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), plus the review fixes on branch `fill-specification-gaps`. The branch is pushed as PR #3: https://github.com/mikufan12345/csci3100-project/pull/3 (merged 2026-12-07).
-- PR #4 (`review-fixes-and-restyle`): https://github.com/mikufan12345/csci3100-project/pull/4 (merged 2026-12-08). `origin/main` is at the merge commit `7cc99d5`.
-- PR #5 (`fix/external-round2-test-cleanup`, external review round 2 fixes): https://github.com/mikufan12345/csci3100-project/pull/5 (open against `main`).
+- PR #4 (`review-fixes-and-restyle`): https://github.com/mikufan12345/csci3100-project/pull/4 (merged 2026-12-08).
+- PR #5 (`fix/external-round2-test-cleanup`, external review round 2 fixes): https://github.com/mikufan12345/csci3100-project/pull/5 (closed; landed on `main` as squash commit `f2ac0d7`).
+- `origin/main` is at `51e3c5c`.
 - PR #3 CI for head `3e95495` (the review fixes, rewritten without the attribution footer): https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642 (`test` passed, 55s). The earlier head `2d4dfae` passed in https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test`, 59s).
 - Deployed URL: none recorded.
 
@@ -99,7 +100,7 @@ Each studio seed includes one game, two modules, one public version that include
 Story 2’s feedback submit is gated by Business Rule 1.
 
 - Red commit `803628e` adds `features/session_validation.feature` and the RSpec examples. The Actions run failed: https://github.com/mikufan12345/csci3100-project/actions/runs/45581944017
-- Green commit `33179ca` adds the validation. It is on `origin/main`. No Actions run uses `33179ca` as its head. The later green run for `9fd01b1`, linked above, contains it.
+- Green commit `33179ca` adds the validation. It is on `origin/main`. No Actions run uses `33179ca` as its head. The green run linked in the submission record (head `51e3c5c`) contains it.
 
 ## Reused material
 
@@ -111,4 +112,5 @@ Story 2’s feedback submit is gated by Business Rule 1.
 
 ## AI tools
 
-The 2026-12-02 gap slice — the admin screens, schema constraints, course-demo label, and this README — was written with Grok Build (xAI). This file does not invent a tool list for earlier commits.
+- Development of this repository was assisted by AI coding agents: the pi harness, and Grok Build (xAI).
+- The 2026-12-02 gap slice — the admin screens, schema constraints, course-demo label, and this README — was written with Grok Build (xAI). This file does not invent a tool list for earlier commits.

@@ -2500,3 +2500,31 @@ user's approval, the squash was done locally and pushed over SSH:
 
 No tests were run for this docs/metadata slice. The CI result for `1c80c82`
 was not checked.
+
+## 2026-12-09 — README: latest Actions run and AI tool disclosure
+
+Requested work: update `README.md` to name the latest commit with a recorded
+Actions run and to disclose the AI tooling used on the project. The course
+spec was checked for a disclosure clause; the local `csci3100 proposal.docx`
+(the team proposal) contains none, so the disclosure wording follows the
+requester's bullet.
+
+`README.md` changes:
+
+- Submission record: "Last pushed commit with a recorded Actions run" moves
+  from `9fd01b1` (run `46684727137`) to `51e3c5c`, the current head of
+  `main`, CI https://github.com/mikufan12345/csci3100-project/actions/runs/48334648740
+  (`success`, observed with `gh run list` before this edit).
+- Stale status lines corrected: PR #5 now reads "closed; landed on `main` as
+  squash commit `f2ac0d7`", and `origin/main` is recorded at `51e3c5c`
+  instead of `7cc99d5`.
+- The TDD example's cross-reference to the `9fd01b1` run now points at the
+  `51e3c5c` run.
+- AI disclosure: the README already carried an "AI tools" section (the
+  Grok Build note for the 2026-12-02 gap slice). The pi/Qwen4-35B-A3B
+  disclosure is merged into that one section as a second bullet instead of
+  a duplicate heading.
+
+Commands run: `gh run list` (results above), `git fetch origin`, and
+`git diff --check` (clean). No tests were run; this slice changes only
+markdown.
