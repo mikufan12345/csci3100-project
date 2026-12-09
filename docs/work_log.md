@@ -2249,3 +2249,20 @@ recorded above.
 Checks skipped: none after PR creation, but the CI result is still pending at
 the time of this entry. Left undone: read the final Actions conclusion, merge
 the PR if it passes, and update the README with the final SHA/CI line.
+
+## 2026-12-09 — external review round 2: retarget PR #5 to main
+
+Requested work: include the full external review round 2 history in PR #5
+instead of showing only the race-spec cleanup commits.
+
+Commands run and printed results:
+
+- `git rev-list --count origin/review-fixes-external-round2..HEAD`: `3`.
+- `git rev-list --count main..HEAD`: `17` (the 14 round-2 commits plus the
+  three cleanup commits).
+- `gh pr view 5 --json commits --jq '.commits | length'`: `3` before this slice.
+
+Files changed: none in this slice; this retargets the existing PR.
+
+Checks skipped: no tests were run in this slice. Left undone: run the CI check
+after the retarget and record its conclusion.
