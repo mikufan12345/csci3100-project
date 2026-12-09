@@ -2266,3 +2266,30 @@ Files changed: none in this slice; this retargets the existing PR.
 
 Checks skipped: no tests were run in this slice. Left undone: run the CI check
 after the retarget and record its conclusion.
+
+## 2026-12-09 — external review round 2: PR #5 CI failure
+
+Requested work: read the GitHub Actions result for PR #5 after it was
+retargeted to `main`.
+
+Commands run and printed results:
+
+- `gh pr view 5 --json …`: head
+  `9325363fa9c56493f9acb3293e5df58abe1ad100`, base `main`, 18 commits, CI
+  check `test` `COMPLETED FAILURE` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261549368/job/148156407563.
+- `gh run view 48261549368 --log-failed`: RSpec printed
+  `171 examples, 1 failure` for
+  `escalation write safety when threads race on committed rows keeps one
+  escalation when the 3rd and 4th distinct playtesters race`; the failure was
+  `expect(failures).to be_empty` because a thread queued an exception.
+- The full PostgreSQL log in the job showed a deadlock between two threads
+  executing `SELECT ... FOR UPDATE` on `rule_modules`, which comes from
+  `RuleModule.lock.find` in `EscalateFeedback#call`. The module-row lock was
+  taken in autocommit and released before the surrounding feedback transaction
+  committed, so the race was not serialized as intended.
+- Failed-job rerun: completed with the same failure and the same deadlock.
+
+Files changed: none. Checks skipped: no local RSpec or Cucumber run, because
+the local Ruby is 3.2.3 while the lockfile requires Ruby 3.3.8 and Bundler
+2.6.9. Left undone: fix the escalation locking and re-run CI.
