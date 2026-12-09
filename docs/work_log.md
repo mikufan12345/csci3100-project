@@ -2224,3 +2224,28 @@ Actions URL exists for commit `c0fc0f5`. Left undone: open the PR from the
 repository owner's account, read the Actions result, confirm
 `Studio.where(name: "Race Escalation Co.").count == 0` in CI or a Ruby 3.3
 environment, and append the resulting SHA/CI line to the README.
+
+## 2026-12-09 — external review round 2: open PR #5
+
+Requested work: open the pull request for the race-spec cleanup after the
+repository owner authenticated an additional `gh` account.
+
+Commands run and printed results:
+
+- `gh auth status`: `mikufan12345` is active and has scopes `gist`, `read:org`,
+  `repo`, `workflow`; `glitchisaboomer` remains stored but inactive with scopes
+  `gist`, `read:org`, `repo`.
+- `gh pr create --base review-fixes-external-round2 --head fix/external-round2-test-cleanup …`:
+  printed `https://github.com/mikufan12345/csci3100-project/pull/5`.
+- `gh pr view 5 --json …`: state `OPEN`, base `review-fixes-external-round2`,
+  head `fix/external-round2-test-cleanup`, head SHA
+  `fdba5c63aaaf5b8722ad59cf4436ece701401760`, mergeable `MERGEABLE`. The CI
+  check named `test` was `IN_PROGRESS` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48260626626/job/148153297707.
+
+Files changed: none in this slice; the PR points at the two commits already
+recorded above.
+
+Checks skipped: none after PR creation, but the CI result is still pending at
+the time of this entry. Left undone: read the final Actions conclusion, merge
+the PR if it passes, and update the README with the final SHA/CI line.
