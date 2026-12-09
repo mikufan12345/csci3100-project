@@ -2470,3 +2470,33 @@ Follow-up on the entry above, same day: GitHub Actions run
 https://github.com/mikufan12345/csci3100-project/actions/runs/48307044937
 (`CI`, head `7bba94a`) completed with `success`. This docs-only commit is
 pushed on top; its own Actions result was not checked.
+
+## 2026-12-09 — squash-merge PR #5 and clean up the branch
+
+Requested work: squash+merge PR #5 (`fix/external-round2-test-cleanup`) and
+delete the remote branch afterwards.
+
+The stored `gh` token (`glitchisaboomer`) is rejected by the merge and close
+APIs (`MergePullRequest` / `ClosePullRequest` permission errors), so, with the
+user's approval, the squash was done locally and pushed over SSH:
+
+- `git merge --squash fix/external-round2-test-cleanup` on `main`, committed
+  as `f2ac0d7` (`External review round 2 fixes (#5)`), pushed
+  `7cc99d5..f2ac0d7 main`. CI on head `2add43f` was already `success`
+  (https://github.com/mikufan12345/csci3100-project/actions/runs/48307320099)
+  before the push.
+- GitHub did not auto-detect the squash; PR #5 stayed `OPEN`. A comment
+  recording the landing was posted
+  (https://github.com/mikufan12345/csci3100-project/pull/5#issuecomment-7555839102).
+- Closing via the API also failed, so empty commit `1c80c82`
+  (`chore: close PR #5, landed via squash commit f2ac0d7`, message contains
+  `closes #5`) was pushed to `main`; GitHub closed PR #5
+  (`CLOSED`, `closedAt 2026-12-09T15:18:14Z`). It shows as closed, not the
+  purple merged badge — no API path exists to set `mergedAt` without merge
+  permission.
+- Remote branch `fix/external-round2-test-cleanup` deleted
+  (`git push origin --delete`); the local branch was removed with `-D` (git
+  cannot see squash ancestry; the content is in `main` via `f2ac0d7`).
+
+No tests were run for this docs/metadata slice. The CI result for `1c80c82`
+was not checked.
