@@ -2311,3 +2311,20 @@ Commands run and printed results:
 
 Files changed: none. Checks skipped: no local RSpec run. Left undone: fix the
 escalation race and reach a passing CI check.
+
+## 2026-12-09 — external review round 2: verify PR #5 state
+
+Requested work: confirm the pull request base and commit list after the
+retarget.
+
+Commands run and printed results:
+
+- `gh pr view 5 --json number,title,state,url,baseRefName,headRefName,headRefOid,commits,statusCheckRollup`:
+  PR #5 `OPEN`, base `main`, head
+  `fix/external-round2-test-cleanup`, 18 commits, all authors `mikufan12345`.
+  The CI check was `COMPLETED FAILURE`.
+- `git config --local user.name` / `user.email` printed `mikufan12345` and
+  `298212556+mikufan12345@users.noreply.github.com`.
+
+Files changed: none. Checks skipped: none in this verification slice. Left
+undone: fix the failing escalation race spec and re-run CI.
