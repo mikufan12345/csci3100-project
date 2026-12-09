@@ -11,6 +11,7 @@
 # transaction, so a rolled-back save rolls the escalation back with it.
 class EscalateFeedback
   DISTINCT_PLAYTESTERS = 3
+  LOCK_NAMESPACE = Zlib.crc32("escalate_feedback")
 
   def self.call(feedback)
     new(feedback).call
@@ -21,10 +22,12 @@ class EscalateFeedback
   end
 
   def call
-    # Serialize concurrent BR3 checks per module: the row lock is held until
-    # this feedback's transaction commits, so a later reporter always counts
-    # the earlier one's committed row.
-    RuleModule.lock.find(@feedback.rule_module_id)
+    # Serialize concurrent BR3 checks per module and severity with a
+    # transaction-scoped advisory lock. Feedback#after_create already runs in
+    # the save transaction, so the first reporter's lock and row commit as one
+    # unit and a later reporter counts the committed feedback.
+    lock_key = Zlib.crc32("escalate_feedback:#{@feedback.rule_module_id}:#{@feedback.severity}")
+    ActiveRecord::Base.connection.select_value("SELECT pg_advisory_xact_lock(#{lock_key})")
 
     peers = Feedback.where(rule_module: @feedback.rule_module, severity: @feedback.severity)
     distinct_playtesters =

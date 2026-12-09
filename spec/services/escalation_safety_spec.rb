@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "zlib"
 require "rails_helper"
 
 RSpec.describe "escalation write safety" do
@@ -57,6 +58,25 @@ RSpec.describe "escalation write safety" do
     threads.each(&:join)
 
     expect(failures).to be_empty
+    expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
+  end
+
+  it "takes a transaction-scoped advisory lock for the module and severity" do
+    report("carol@example.com", "Carol on combat.")
+    report("frank@example.com", "Frank on combat.")
+
+    connection = ActiveRecord::Base.connection
+    locked_sql = nil
+    allow(connection).to receive(:select_value).and_wrap_original do |original, sql, *args|
+      result = original.call(sql, *args)
+      locked_sql = sql if sql.include?("pg_advisory_xact_lock")
+      result
+    end
+
+    report("grace@example.com", "Grace on combat.")
+
+    expected_key = Zlib.crc32("escalate_feedback:#{combat.id}:#{Feedback::SEVERITY_HIGH}")
+    expect(locked_sql).to include("pg_advisory_xact_lock(#{expected_key})")
     expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
   end
 
@@ -132,7 +152,7 @@ RSpec.describe "escalation write safety" do
           race_report!(studio, game, version, combat, email)
         end
 
-        expect(failures).to be_empty
+        expect(failures.size.times.map { failures.pop }).to be_empty
         expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(3)
         expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
       ensure
@@ -154,7 +174,7 @@ RSpec.describe "escalation write safety" do
           race_report!(studio, game, version, combat, email)
         end
 
-        expect(failures).to be_empty
+        expect(failures.size.times.map { failures.pop }).to be_empty
         expect(Feedback.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(4)
         expect(Escalation.where(rule_module: combat, severity: Feedback::SEVERITY_HIGH).count).to eq(1)
       ensure

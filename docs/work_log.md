@@ -2328,3 +2328,55 @@ Commands run and printed results:
 
 Files changed: none. Checks skipped: none in this verification slice. Left
 undone: fix the failing escalation race spec and re-run CI.
+
+## 2026-12-09 — diagnose and reproduce the escalation CI failure locally
+
+Requested work: determine why tests fail, and make the local test environment
+match the project so the failure can be reproduced.
+
+The latest Actions run at the pushed commit `4aab349` failed the escalation
+race spec. Earlier Actions logs identify the underlying app failure: concurrent
+feedback creation deadlocked on the `rule_modules` row lock in
+`EscalateFeedback#call`. The current working tree already had uncommitted
+changes replacing that lock with a PostgreSQL transaction advisory lock. I
+preserved those changes and tested them locally. The new local spec assertion
+also had a separate bug: it called `map` on `Thread::Queue`, which does not
+implement `map`; I changed it to drain the queue before asserting it is empty.
+
+The preinstalled local Ruby was 3.2.3 (project requires 3.3.8), `bundle` was
+missing, and PostgreSQL client/server binaries were absent. I installed Ruby
+3.3.8 with mise, Bundler 2.6.9 and the bundle, then pulled and started a
+PostgreSQL 16 Docker container on port 5432. These changes are local to the
+machine and are not repository files.
+
+Commands run and printed results:
+
+- `ruby -v`: `3.2.3`; `bundle -v`: `command not found`; `pg_isready`:
+  `command not found`.
+- `mise install ruby@3.3.8`: installed successfully. `gem install bundler -v
+  2.6.9`: installed successfully.
+- `docker pull postgres:16` and container startup: succeeded;
+  `pg_isready`: `/var/run/postgresql:5432 - accepting connections`.
+- `bundle _2.6.9_ install`: `Bundle complete! 20 Gemfile dependencies, 116
+  gems now installed.`
+- `RAILS_ENV=test bundle exec rails db:prepare`: succeeded.
+- Initial `bin/rspec spec/services/escalation_safety_spec.rb`: 5 examples, 2
+  failures because `Thread::Queue#map` is undefined. After fixing the assertion,
+  the same spec passed: 5 examples, 0 failures, including both threaded races.
+- `bin/rspec --format progress`: 172 examples, 0 failures; line coverage
+  567/627 (90.43%).
+- `bundle exec cucumber`: 88 scenarios, 1401 steps, all passed.
+- `bundle exec rake test:coverage_check`: `Combined app/ coverage 609 / 627
+  (97.13%)`.
+- `git diff --check`: passed.
+
+Files changed: `spec/services/escalation_safety_spec.rb` (the two race
+assertions now drain the failure queue); `docs/work_log.md` (this entry).
+`app/services/escalate_feedback.rb` also remains modified in the worktree from
+before this diagnostic; I did not change it. No commit was made or pushed. The
+latest GitHub Actions result is still the failure for pushed SHA `4aab349`
+(https://github.com/mikufan12345/csci3100-project/actions/runs/48263214185/job/148162015465);
+the local modifications have not been run in CI. PostgreSQL's adapter emitted
+an `unknown OID 2278` warning for the advisory-lock function's `void` return,
+but the tests passed. Left undone: commit/push the current working changes and
+confirm a green Actions run.
