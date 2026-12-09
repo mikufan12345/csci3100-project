@@ -2293,3 +2293,21 @@ Commands run and printed results:
 Files changed: none. Checks skipped: no local RSpec or Cucumber run, because
 the local Ruby is 3.2.3 while the lockfile requires Ruby 3.3.8 and Bundler
 2.6.9. Left undone: fix the escalation locking and re-run CI.
+
+## 2026-12-09 — external review round 2: CI check recording
+
+Requested work: record the GitHub Actions check states for PR #5.
+
+Commands run and printed results:
+
+- `gh api repos/mikufan12345/csci3100-project/commits/3d39265d227b1e3abbf8997b0f386c363bfeb651/check-runs`:
+  `test completed failure` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261154886/job/148155103341.
+- `gh api repos/mikufan12345/csci3100-project/commits/9325363fa9c56493f9acb3293e5df58abe1ad100/check-runs`:
+  `test completed failure` at
+  https://github.com/mikufan12345/csci3100-project/actions/runs/48261549368/job/148156407563.
+- `git config --local user.name` / `user.email`: `mikufan12345` /
+  `298212556+mikufan12345@users.noreply.github.com`.
+
+Files changed: none. Checks skipped: no local RSpec run. Left undone: fix the
+escalation race and reach a passing CI check.
