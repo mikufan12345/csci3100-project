@@ -2465,3 +2465,8 @@ Docs: `README.md` refreshes the observed `rake test:all` counts (171 → 174,
 Both code commits are pushed to `origin/fix/external-round2-test-cleanup`,
 which updates PR #5. GitHub Actions for the new head was not checked in this
 slice. No tests were skipped; nothing is left failing.
+
+Follow-up on the entry above, same day: GitHub Actions run
+https://github.com/mikufan12345/csci3100-project/actions/runs/48307044937
+(`CI`, head `7bba94a`) completed with `success`. This docs-only commit is
+pushed on top; its own Actions result was not checked.
