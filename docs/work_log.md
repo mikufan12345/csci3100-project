@@ -2380,3 +2380,24 @@ the local modifications have not been run in CI. PostgreSQL's adapter emitted
 an `unknown OID 2278` warning for the advisory-lock function's `void` return,
 but the tests passed. Left undone: commit/push the current working changes and
 confirm a green Actions run.
+
+## 2026-12-09 — commit and push BR3 escalation race fix
+
+Requested work: commit the escalation race changes, verify the complete test
+suite locally, and push the branch. I committed the advisory-lock serialization
+in `app/services/escalate_feedback.rb`, the queue-draining assertions in
+`spec/services/escalation_safety_spec.rb`, and the preceding diagnostic record
+in this log. The test setup now uses the project's Ruby 3.3.8, Bundler 2.6.9,
+and PostgreSQL 16.
+
+Commands run and printed results:
+
+- `mise exec ruby@3.3.8 -- env DATABASE_URL=postgres://postgres:postgres@localhost:5432 RAILS_ENV=test bundle _2.6.9_ exec rails db:prepare`: succeeded.
+- `mise exec ruby@3.3.8 -- env DATABASE_URL=postgres://postgres:postgres@localhost:5432 RAILS_ENV=test bundle _2.6.9_ exec rake test:all`: RSpec `172 examples, 0 failures`; Cucumber `88 scenarios (88 passed)`, `1401 steps (1401 passed)`; coverage gate `609 / 627 (97.13%)`.
+- `git diff --check`: passed.
+- `git push origin HEAD:refs/heads/fix/external-round2-test-cleanup`: pushed commit `28d8863c8c661f3aed258e0e1db379dd967366cc` (`4aab349..28d8863`).
+
+The implementation and test changes are committed as `28d8863` and pushed to
+`origin/fix/external-round2-test-cleanup`. This work-log update remains to be
+committed and pushed. No local tests were skipped. GitHub Actions was not
+checked in this slice; the local test suite and coverage gate passed.
