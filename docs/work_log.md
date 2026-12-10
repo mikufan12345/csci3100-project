@@ -2528,3 +2528,37 @@ requester's bullet.
 Commands run: `gh run list` (results above), `git fetch origin`, and
 `git diff --check` (clean). No tests were run; this slice changes only
 markdown.
+
+## 2026-12-11 — README: record the deployed URL and free-tier expiry
+
+Requested work: record the live deployment in `README.md`, note the free-tier
+spin-down and the January 1, 2027 expiry, and drop the stale "not deployed"
+and "2–3 minute video not recorded" lines. The deploy link belongs in the
+intro, not in Known limitations.
+
+Before editing, the live site was verified with `curl` against
+https://csci3100-project-4bui.onrender.com/: `/` and `/up` both returned
+HTTP 200 (the first `/` request took ~40s because the free service had spun
+down), the page carried the "Course demonstration. Synthetic data only."
+banner, and a full sign-in as `neon-play@example.com` succeeded (303 to `/`,
+then the signed-in home showed the email, "Sign out", "Games", and
+"Gloomhaven Remix"). No production data was modified; the checks were read
+only.
+
+`README.md` changes:
+
+- Intro (after the repository line): added the deployed URL, the verified
+  `/up` and demo-login note, the free-tier spin-down caveat (~40s wake), and
+  a note that the free tier is only guaranteed up until January 1, 2027.
+- Known limitations: removed the two deployment bullets ("No deployed URL is
+  recorded ... has not been deployed" and the standalone Jan 1 warning) and
+  the line "The 2–3 minute course video is not in this repository and was not
+  recorded for this tree." The section now starts at the `config/master.key`
+  note.
+- Submission record: "Deployed URL: none recorded." changed to the live URL.
+- No `render.yaml` references were added; the requester asked to keep them
+  out of the README.
+
+Commands run: `curl` health and login checks against the live site (results
+above), `git diff --stat` (README.md only). No tests were run; this slice
+changes only markdown. Nothing was pushed.

@@ -6,6 +6,8 @@ CSCI3100 Option F. Studios are the tenants. Each studio has playtesters, rules a
 
 Repository: https://github.com/mikufan12345/csci3100-project
 
+Deployed at: https://csci3100-project-4bui.onrender.com/ — the health check `/up` returns 200 and a demo login was verified against the live site. The service runs on Render's free tier, so it spins down while idle and the first request after a quiet period can take ~40s to wake. **Note:** the free tier is only guaranteed up until **January 1, 2027**, after which the service and its database are removed.
+
 The build specification is `docs/refined_proposal.md`.
 
 ## Features implemented
@@ -24,8 +26,6 @@ The build specification is `docs/refined_proposal.md`.
 ## Known limitations
 
 - `config/master.key` is not in the current tree. It remains in history before `fd05dea`. That history was not rewritten.
-- No deployed URL is recorded. `render.yaml` names the web service `csci3100-playtest`, sets `WEB_CONCURRENCY` to `1`, and expects `SECRET_KEY_BASE` from the Render dashboard. This tree has not been deployed, and `/up` has not been checked on Render.
-- The 2–3 minute course video is not in this repository and was not recorded for this tree.
 - The schema enforces the rules `schema.rb` can reload: a case-insensitive unique studio name, a unique game-and-version-number pair, check constraints on role, status, severity, and priority, non-null columns, and `escalations.priority` defaulting to 1. Cross-table triggers were not added. `db:schema:load` cannot recreate plpgsql triggers from `schema.rb`. Rules that span tables stay in the models and services.
 - The Business Rule 1 green commit `33179ca` has no GitHub Actions run of its own. See the submission record below.
 
@@ -93,7 +93,7 @@ Each studio seed includes one game, two modules, one public version that include
 - PR #5 (`fix/external-round2-test-cleanup`, external review round 2 fixes): https://github.com/mikufan12345/csci3100-project/pull/5 (closed; landed on `main` as squash commit `f2ac0d7`).
 - `origin/main` is at `51e3c5c`.
 - PR #3 CI for head `3e95495` (the review fixes, rewritten without the attribution footer): https://github.com/mikufan12345/csci3100-project/actions/runs/47155044642 (`test` passed, 55s). The earlier head `2d4dfae` passed in https://github.com/mikufan12345/csci3100-project/actions/runs/46864065460 (`test`, 59s).
-- Deployed URL: none recorded.
+- Deployed URL: https://csci3100-project-4bui.onrender.com/
 
 ## TDD example
 
