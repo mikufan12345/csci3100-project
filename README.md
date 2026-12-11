@@ -86,7 +86,7 @@ Each studio seed includes one game, two modules, one public version that include
 ## Submission record
 
 - Repository: https://github.com/mikufan12345/csci3100-project
-- Last pushed commit with a recorded Actions run: `51e3c5c` (current head of `main`)
+- Last pushed commit with a recorded Actions run: `2d78c41` (current head of `main`)
 - CI for that commit: https://github.com/mikufan12345/csci3100-project/actions/runs/48334648740 (success)
 - Gap-fill commit: `08c62e7` (`feat: fill the remaining specification gaps`), plus the review fixes on branch `fill-specification-gaps`. The branch is pushed as PR #3: https://github.com/mikufan12345/csci3100-project/pull/3 (merged 2026-12-07).
 - PR #4 (`review-fixes-and-restyle`): https://github.com/mikufan12345/csci3100-project/pull/4 (merged 2026-12-08).
@@ -113,4 +113,3 @@ Story 2’s feedback submit is gated by Business Rule 1.
 ## AI tools
 
 - Development of this repository was assisted by AI coding agents: the pi harness, and Grok Build (xAI).
-- The 2026-12-02 gap slice — the admin screens, schema constraints, course-demo label, and this README — was written with Grok Build (xAI). This file does not invent a tool list for earlier commits.
